@@ -1,0 +1,5 @@
+   user entropynator
+   topic write test/#
+
+   user pipeline
+   topic read test/#

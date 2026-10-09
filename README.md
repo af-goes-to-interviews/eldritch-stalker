@@ -1,1 +1,53 @@
 # spectral-flow
+
+----
+bunch of TODOs
+
+_1_ coding
+
+- [ ] get these into a setup.sh
+- [ ] use the coloured logging from gringotts
+- [ ] use passwords from .env to generate mosquitto passwd file
+- [ ] entropynator_run.sh -> system property: -Dentropynator.env=a/b/.env
+
+
+-> create users 
+
+docker run --rm -it -v "$(pwd)/config:/mosquitto/config" eclipse-mosquitto:2 \
+  mosquitto_passwd -c /mosquitto/config/passwd entropynator
+
+docker run --rm -it -v "$(pwd)/config:/mosquitto/config" eclipse-mosquitto:2 \
+  mosquitto_passwd /mosquitto/config/passwd pipeline
+
+docker run --rm -it -v "$(pwd)/config:/mosquitto/config" eclipse-mosquitto:2 \
+  mosquitto_passwd /mosquitto/config/passwd rogue
+
+-> set permissions
+
+sudo chown 1883:1883 config/passwd
+sudo chmod 0600 config/passwd
+
+sudo chown 1883:1883 config/mosquitto_acl
+sudo chmod 600 config/mosquitto_acl
+
+-> create certs 
+
+openssl req -new -x509 -days 365 -nodes -newkey rsa:4096 -keyout ca.key -out ca.crt -subj "/CN=local-ca"
+openssl genrsa -out server.key 2048
+openssl req -new -key server.key -out server.csr -subj "/CN=localhost"
+openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 365 -extfile <(printf "subjectAltName=DNS:localhost,IP:127.0.0.1")
+
+
+sudo chown 1883:1883 certs/server.crt
+sudo chmod 600 certs/server.crt 
+sudo chown 1883:1883 certs/server.key
+sudo chmod 600 certs/server.key
+
+
+_2_ docs
+- [ ] security section for mosquitto: 2 users created in setup.sh + acl + tls
+
+-----------
+_3_ misc notes
+
+docker exec -it mosquitto mosquitto_sub -u pipeline -P X -t "test/scala" -v 

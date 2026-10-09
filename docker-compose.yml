@@ -1,0 +1,12 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    restart: unless-stopped
+    volumes:
+      - ./infrastructure/mosquitto/config:/mosquitto/config
+      - ./infrastructure/mosquitto/certs:/mosquitto/certs
+      - ./mosquitto_data:/mosquitto/data
+    ports:
+      - "8883:8883"
+    user: "1883:1883"
