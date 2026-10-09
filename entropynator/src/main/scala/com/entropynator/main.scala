@@ -28,13 +28,6 @@ def loadDotEnv(path: Path): Map[String, String] =
     .toMap
 
 val dotEnv: Map[String, String] =
-  val key = "entropynator.env"
-  println(s"Looking for key: [$key]")
-  println(s"Exact match present? ${sys.props.contains(key)}")
-  println("All keys that look similar:")
-  sys.props.keys.filter(_.toLowerCase.contains(key.toLowerCase)).foreach(k => println(s"  [$k] = ${sys.props(k)}"))
-  println(s"Raw System.getProperty: ${System.getProperty(key)}")
-
   sys.props.get("entropynator.env") match
     case Some(p) =>
       val path = Path.of(p)
@@ -67,13 +60,15 @@ def main(): Unit =
   val broker = "ssl://localhost:8883"
   val clientId = "scala3-publisher"
   val topic = "test/scala"
-  val payload = "Hello from Scala 3 + Paho!"
+  val payload = "Hi!"
   val qos = 1
 
   val client = MqttClient(broker, clientId, MemoryPersistence())
   val options = new MqttConnectOptions()
   options.setCleanSession(true)
   options.setAutomaticReconnect(true)
+  options.setConnectionTimeout(10)
+  options.setKeepAliveInterval(30)
   options.setHttpsHostnameVerificationEnabled(true)
   options.setUserName(dotEnv("MQTT_ENTROPYNATOR_USR"))
   options.setPassword(dotEnv("MQTT_ENTROPYNATOR_PSWD").toCharArray)
@@ -86,7 +81,7 @@ def main(): Unit =
 
     val message = new MqttMessage(payload.getBytes("UTF-8"))
     message.setQos(qos)
-    // message.setRetained(true)          
+    //    message.setRetained(false)
 
     client.publish(topic, message)
     println(s"Published → topic='$topic'  payload='$payload'")

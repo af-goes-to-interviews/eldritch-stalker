@@ -43,11 +43,20 @@ sudo chmod 600 certs/server.crt
 sudo chown 1883:1883 certs/server.key
 sudo chmod 600 certs/server.key
 
+sudo chown -R 1883:1883 ./mosquitto_data
+
 
 _2_ docs
 - [ ] security section for mosquitto: 2 users created in setup.sh + acl + tls
+- [ ] data reliability: qos 1, persistent sessions
+
 
 -----------
 _3_ misc notes
 
+
+
+-----------
+_cmds for debugging_
 docker exec -it mosquitto mosquitto_sub -u pipeline -P X -t "test/scala" -v 
+docker exec -it mosquitto mosquitto_sub -d --cafile mosquitto/certs/ca.crt -h localhost -p 8883  -u pipeline -P X -i pipeline-test -c -q 1 -t "test/#" -v 
