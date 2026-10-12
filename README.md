@@ -58,6 +58,15 @@ _3_ misc notes
 - extractor will just connect every 3 minutes and retrieve everything it finds
 - @silver: enrich with geo-loc
 
+
+-----------
+tech stack: 
+- eclipse paho: communicate with mqtt
+- upickle: json handler
+
+- docker
+- mosquitto mqtt broker
+
 -----------
 _cmds for debugging_
 docker exec -it mosquitto mosquitto_sub -u pipeline -P X -t "test/scala" -v 

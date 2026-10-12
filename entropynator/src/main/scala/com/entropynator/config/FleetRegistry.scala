@@ -5,6 +5,7 @@ import com.entropynator.domain.DeviceId
 import com.entropynator.domain.DeviceType
 import com.entropynator.domain.Latitude
 import com.entropynator.domain.Longitude
+import com.typesafe.scalalogging.LazyLogging
 import upickle.read
 
 import java.nio.file.Files
@@ -13,7 +14,7 @@ import java.security.MessageDigest
 import java.util.HexFormat
 import scala.util.Try
 
-object IotFleetRegistry:
+object FleetRegistry extends LazyLogging:
 
   private val fleetRegistryPath: Path =
     sys.props.get("entropynator.fleet.registry") match
@@ -48,7 +49,7 @@ object IotFleetRegistry:
 
     if registryFile.isBlank then Left(FleetRegistryException(s"Fleet registry file $fleetRegistryPath is empty"))
     else
-      println(s"Loading IoT fleet registry from $fleetRegistryPath, with SHA-256 of ${sha256File(bytes)}")
+      logger.info(s"Loading IoT fleet registry from $fleetRegistryPath, with SHA-256 of ${sha256File(bytes)}")
 
       Try(read[FleetRegistryJsonModel](registryFile)).toEither match
         case Right(raw) =>
@@ -64,7 +65,7 @@ object IotFleetRegistry:
 
           if problems.isEmpty then Right(validDevices)
           else
-            problems.foreach(p => println(p.msg)) // TODO: use logger
+            problems.foreach(p => logger.error(p.msg))
             Left(FleetRegistryException(s"Found ${problems.size} validation problems in the fleet registry"))
 
         case Left(exc) => Left(FleetRegistryException(s"Couldn't read the fleet registry: ${exc.getMessage}"))

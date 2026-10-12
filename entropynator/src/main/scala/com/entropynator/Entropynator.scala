@@ -1,11 +1,13 @@
 package com.entropynator
 
-import com.entropynator.config.IotFleetRegistry
+import com.entropynator.config.FleetRegistry
+import com.typesafe.scalalogging.LazyLogging
 
-@main
-def main(): Unit =
-  IotFleetRegistry.fleet match
-    case Left(problem)  => println(s"PROBLEM!! $problem")
-    case Right(devices) => println(s"Found ${devices.size} devices")
+object Entropynator extends LazyLogging:
+  @main
+  def main(): Unit =
+    FleetRegistry.fleet match
+      case Left(problem)  => logger.error(s"PROBLEM!! $problem")
+      case Right(devices) => logger.info(s"Found ${devices.size} devices")
 
 //  Publisher.publish("Hello from Scala!", "test/scala")
