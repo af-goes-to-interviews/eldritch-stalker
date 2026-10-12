@@ -6,7 +6,8 @@ lazy val root = (project in file("."))
     semanticdbEnabled := true,
     scalacOptions += "-Wunused:imports",
     run / fork := true,
-    libraryDependencies += "org.eclipse.paho" % "org.eclipse.paho.client.mqttv3" % "1.2.5"
+    libraryDependencies ++= List(
+      "org.eclipse.paho" % "org.eclipse.paho.client.mqttv3" % "1.2.5",
+      "com.lihaoyi" %% "upickle" % "4.4.3",
+    ),
   )
-
-

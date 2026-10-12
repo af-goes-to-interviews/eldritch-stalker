@@ -49,14 +49,16 @@ sudo chown -R 1883:1883 ./mosquitto_data
 _2_ docs
 - [ ] security section for mosquitto: 2 users created in setup.sh + acl + tls
 - [ ] data reliability: qos 1, persistent sessions
+- [ ] iot-devices-fleet.json - used by both entropynator & pipeline --> add/rm device means restart entropynator & pipeline; there's no "hot-reload"; moving a device is forbidden; log a file hash at the beginning, so the clerk can check entropynator and pipeline use the same version 
 
 
 -----------
 _3_ misc notes
 
-
+- extractor will just connect every 3 minutes and retrieve everything it finds
+- @silver: enrich with geo-loc
 
 -----------
 _cmds for debugging_
 docker exec -it mosquitto mosquitto_sub -u pipeline -P X -t "test/scala" -v 
-docker exec -it mosquitto mosquitto_sub -d --cafile mosquitto/certs/ca.crt -h localhost -p 8883  -u pipeline -P X -i pipeline-test -c -q 1 -t "test/#" -v 
+docker exec -it mosquitto mosquitto_sub -d --cafile mosquitto/certs/ca.crt -h localhost -p 8883 -u pipeline -P X -i pipeline-test -c -q 1 -t "test/#" -v 
