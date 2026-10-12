@@ -1,5 +1,5 @@
    user entropynator
-   topic write test/#
+   topic write sensors/#
 
    user pipeline
-   topic read test/#
+   topic read sensors/#

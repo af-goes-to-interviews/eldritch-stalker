@@ -1,5 +1,6 @@
 package com.entropynator.mqtt
 
+import com.typesafe.scalalogging.LazyLogging
 import org.eclipse.paho.client.mqttv3.MqttClient
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions
 import org.eclipse.paho.client.mqttv3.MqttException
@@ -15,7 +16,7 @@ import javax.net.ssl.TrustManagerFactory
 import scala.jdk.CollectionConverters.CollectionHasAsScala
 import scala.util.Using
 
-object Publisher:
+object Publisher extends LazyLogging:
   private def loadDotEnv(path: Path): Map[String, String] =
     Files
       .readAllLines(path)
@@ -57,15 +58,18 @@ object Publisher:
     ctx
 
   private val publisher: MqttClient =
-    val broker = "ssl://localhost:8883"
-    val clientId = "scala3-publisher"
-    val topic = "test/scala"
-    val payload = "Hi!"
-    val qos = 1
+    MqttClient("ssl://localhost:8883", "entropynator", MemoryPersistence())
 
-    val client = MqttClient(broker, clientId, MemoryPersistence())
+  def connect(): Unit =
+    try
+      logger.info(s"Connecting to ${publisher.getClientId}")
+      publisher.connect(clientOptions)
+      logger.info(s"Connected ")
 
-    client
+    catch
+      case e: MqttException =>
+        logger.error(s"Could not connect to ${publisher.getClientId}", e)
+        throw e
 
   private val clientOptions: MqttConnectOptions =
     val options = new MqttConnectOptions()
@@ -81,23 +85,15 @@ object Publisher:
     options
 
   def publish(payload: String, topic: String): Unit =
-    val client = Publisher.publisher
-
     try
-      println(s"Connecting to ${client.getClientId} ...")
-      client.connect(clientOptions)
-      println("Connected!")
-
       val message = new MqttMessage(payload.getBytes("UTF-8"))
       message.setQos(1)
 
-      client.publish(topic, message)
-      println(s"Published → topic='$topic'  payload='$payload'")
-
-      client.disconnect()
-      client.close()
-      println("Disconnected.")
+      publisher.publish(topic, message)
     catch
       case e: MqttException =>
-        System.err.println(s"MQTT error: ${e.getMessage}")
-        e.printStackTrace()
+        logger.error(s"Could not publish to topic $topic", e)
+
+  def disconnect(): Unit =
+    if publisher.isConnected then publisher.disconnect()
+    publisher.close()

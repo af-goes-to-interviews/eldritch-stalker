@@ -38,7 +38,7 @@ object FleetRegistry extends LazyLogging:
       (device, idx) <- entries.zipWithIndex
     yield toDevice(deviceType, device).left.map(problem => DeviceValidationFailure(deviceType, idx, problem))).toList
 
-  lazy val fleet: Either[FleetRegistryException, List[Device]] =
+  lazy val fleet: Either[FleetRegistryException, Map[DeviceType, List[Device]]] =
     def sha256File(bytes: Array[Byte]): String =
       HexFormat
         .of()
@@ -63,7 +63,7 @@ object FleetRegistry extends LazyLogging:
               .filter((deviceId, devices) => devices.size > 1)
               .map((deviceId, devices) => DeviceIdDuplicationFailure(deviceId, devices.size))
 
-          if problems.isEmpty then Right(validDevices)
+          if problems.isEmpty then Right(validDevices.groupBy(_.deviceType))
           else
             problems.foreach(p => logger.error(p.msg))
             Left(FleetRegistryException(s"Found ${problems.size} validation problems in the fleet registry"))
