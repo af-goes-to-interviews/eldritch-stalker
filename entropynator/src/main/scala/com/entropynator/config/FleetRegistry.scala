@@ -30,7 +30,7 @@ object FleetRegistry extends LazyLogging:
       id <- DeviceId.from(jsonDevice.device_id)
       lat <- Latitude.from(jsonDevice.latitude)
       lg <- Longitude.from(jsonDevice.longitude)
-    yield Device(t, id, lat, lg)
+    yield Device(t, id, lat, lg, jsonDevice.tz)
 
   private def parse(rawDevices: Map[String, List[DeviceJsonModel]]): List[Either[DeviceValidationFailure, Device]] =
     (for
@@ -59,11 +59,11 @@ object FleetRegistry extends LazyLogging:
           val validDevices = parted._2.collect { case Right(value) => value }
           val problems: List[ValidationFailure] = parted._1.collect { case Left(p) => p } ++
             validDevices
-              .groupBy(_.deviceId)
+              .groupBy(_.id)
               .filter((deviceId, devices) => devices.size > 1)
               .map((deviceId, devices) => DeviceIdDuplicationFailure(deviceId, devices.size))
 
-          if problems.isEmpty then Right(validDevices.groupBy(_.deviceType))
+          if problems.isEmpty then Right(validDevices.groupBy(_.dType))
           else
             problems.foreach(p => logger.error(p.msg))
             Left(FleetRegistryException(s"Found ${problems.size} validation problems in the fleet registry"))

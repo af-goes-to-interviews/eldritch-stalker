@@ -3,7 +3,7 @@ package com.entropynator
 import com.entropynator.config.FleetRegistry
 import com.entropynator.domain.Device
 import com.entropynator.domain.DeviceType
-import com.entropynator.mqtt.Publisher
+import com.entropynator.mqtt.{ MessageFactory, Publisher }
 import com.typesafe.scalalogging.LazyLogging
 import org.eclipse.paho.client.mqttv3.MqttException
 
@@ -13,6 +13,17 @@ import scala.util.Try
 
 object Entropynator extends LazyLogging:
   private val scheduler = Executors.newScheduledThreadPool(DeviceType.values.length)
+
+  @main
+  def main(): Unit =
+    Runtime.getRuntime.addShutdownHook(new Thread(() => shutdown(), "entropynator-shutdown"))
+
+    FleetRegistry.fleet match
+      case Left(problem)  => logger.error(s"Unexpected problem: ", problem)
+      case Right(devices) =>
+        logger.info("Starting the publisher and the scheduler")
+        start(devices)
+        logger.info("Publisher and scheduler started")
 
   private def start(devices: Map[DeviceType, List[Device]]): Unit =
     Publisher.connect()
@@ -47,18 +58,9 @@ object Entropynator extends LazyLogging:
 
   private def publishMessages(devices: List[Device], deviceType: DeviceType): Unit =
     devices.foreach: device =>
-      Try(Publisher.publish("Hello from Scala!", device.deviceType.publishTopic)).toEither match
+      Try(
+        Publisher.publish(MessageFactory.getFor(device), device.dType.publishTopic),
+      ).toEither match
         case Left(problem) =>
-          logger.warn(s"Could not publish to ${device.deviceType.publishTopic} for device ${device.deviceId}")
+          logger.warn(s"Could not publish to ${device.dType.publishTopic} for device ${device.id}")
         case _ => ()
-
-  @main
-  def main(): Unit =
-    Runtime.getRuntime.addShutdownHook(new Thread(() => shutdown(), "entropynator-shutdown"))
-
-    FleetRegistry.fleet match
-      case Left(problem)  => logger.error(s"PROBLEM!! $problem")
-      case Right(devices) =>
-        logger.info("Starting the publisher and the scheduler")
-        start(devices)
-        logger.info("Publisher and scheduler started")

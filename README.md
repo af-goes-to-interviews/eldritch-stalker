@@ -9,7 +9,8 @@ _1_ coding
 - [ ] use the coloured logging from gringotts
 - [ ] use passwords from .env to generate mosquitto passwd file
 - [ ] entropynator_run.sh -> system property: -Dentropynator.env=a/b/.env
-
+- [ ] @silver: order of validations (also document them) to avoid ambiguity
+- [ ] @silver: validation of ranges for measuremnt per device type unit (e.g. temperature in celsius in [-50, 50])
 
 -> create users 
 
@@ -50,14 +51,18 @@ _2_ docs
 - [ ] security section for mosquitto: 2 users created in setup.sh + acl + tls
 - [ ] data reliability: qos 1, persistent sessions
 - [ ] iot-devices-fleet.json - used by both entropynator & pipeline --> add/rm device means restart entropynator & pipeline; there's no "hot-reload"; moving a device is forbidden; log a file hash at the beginning, so the clerk can check entropynator and pipeline use the same version 
+- [ ] assumption: devices are stationary and never relocated 
 
 
 -----------
 _3_ misc notes
 
 - extractor will just connect every 3 minutes and retrieve everything it finds
-- @silver: enrich with geo-loc
 
+
+-----------
+_4_ future phase
+- ts field name configurable per device type
 
 -----------
 tech stack: 
