@@ -3,7 +3,8 @@ package com.entropynator
 import com.entropynator.config.FleetRegistry
 import com.entropynator.domain.Device
 import com.entropynator.domain.DeviceType
-import com.entropynator.mqtt.{ MessageFactory, Publisher }
+import com.entropynator.mqtt.MessageFactory
+import com.entropynator.mqtt.Publisher
 import com.typesafe.scalalogging.LazyLogging
 import org.eclipse.paho.client.mqttv3.MqttException
 
@@ -26,6 +27,8 @@ object Entropynator extends LazyLogging:
         logger.info("Publisher and scheduler started")
 
   private def start(devices: Map[DeviceType, List[Device]]): Unit =
+    logger.info(s"Using chaos gauge: ${MessageFactory.chaosGauge}")
+
     Publisher.connect()
 
     DeviceType.values.foreach: deviceType =>
@@ -62,5 +65,8 @@ object Entropynator extends LazyLogging:
         Publisher.publish(MessageFactory.getFor(device), device.dType.publishTopic),
       ).toEither match
         case Left(problem) =>
-          logger.warn(s"Could not publish to ${device.dType.publishTopic} for device ${device.id}")
+          logger.error(
+            s"Could not publish to ${device.dType.publishTopic} for device ${device.id} because ${problem.getMessage}",
+            problem,
+          )
         case _ => ()

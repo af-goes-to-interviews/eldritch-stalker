@@ -6,9 +6,8 @@ object DeviceId:
 
   def from(s: String): Either[String, DeviceId] =
     Either.cond(!s.isBlank, s, "DeviceId cannot be empty")
-    
-  extension (di: DeviceId)
-    def value: String = di
+
+  extension (di: DeviceId) def value: String = di
 
 opaque type Latitude = Double
 

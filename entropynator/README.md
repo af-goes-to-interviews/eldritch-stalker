@@ -5,6 +5,7 @@ system properties:
 -Dentropynator.certs=c/d/ca.crt
 -Dentropynator.fleet.registry=config/iot-devices-fleet.json
 -Dentropynator.homeDir=
+-Dentropynator.chaos.percentage=[1,100]
 
 ! known limitation:
 validation of iot-devices-fleet.json: duplicate device IDs can mask other problems and vice-versa
@@ -17,8 +18,9 @@ validation of iot-devices-fleet.json: duplicate device IDs can mask other proble
 - invalid: 
     - string, local datetime (no offset/Z) - can't know if it's utc or local time and won't gamble it
     - string, date time with Z - in the far future
+    - string, date time with Z - in the far past
     - string, date time with Z - incorrect format
-    - string, local date`
+    - string, local date
     - string, local time
     - feb 30
     - empty
@@ -45,6 +47,10 @@ pipeline @silver level:
 3) seq
 4) ts
 5) measurement
+
+failure points: 
+invalid field x 5
+duplicated seq ID
 
 ! store rejection reason @dlq
 

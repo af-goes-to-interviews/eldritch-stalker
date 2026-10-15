@@ -11,18 +11,21 @@ import upickle.read
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
+import java.time.ZoneId
 import java.util.HexFormat
 import scala.util.Try
 
 object FleetRegistry extends LazyLogging:
 
   private val fleetRegistryPath: Path =
-    sys.props.get("entropynator.fleet.registry") match
+    val property = "entropynator.fleet.registry"
+
+    sys.props.get(property) match
       case Some(p) =>
         val path = Path.of(p)
         if Files.isReadable(path) then path
-        else sys.error(s"entropynator.fleet.registry system variable $path is unreadable")
-      case None => sys.error("entropynator.fleet.registry system variable missing")
+        else sys.error(s"$property system property $path is unreadable")
+      case None => sys.error(property + " system property missing")
 
   private def toDevice(typeName: String, jsonDevice: DeviceJsonModel): Either[String, Device] =
     for
@@ -30,7 +33,7 @@ object FleetRegistry extends LazyLogging:
       id <- DeviceId.from(jsonDevice.device_id)
       lat <- Latitude.from(jsonDevice.latitude)
       lg <- Longitude.from(jsonDevice.longitude)
-    yield Device(t, id, lat, lg, jsonDevice.tz)
+    yield Device(t, id, lat, lg, ZoneId.of(jsonDevice.tz))
 
   private def parse(rawDevices: Map[String, List[DeviceJsonModel]]): List[Either[DeviceValidationFailure, Device]] =
     (for

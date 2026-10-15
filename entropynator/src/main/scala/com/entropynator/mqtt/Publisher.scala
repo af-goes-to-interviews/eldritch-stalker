@@ -30,19 +30,24 @@ object Publisher extends LazyLogging:
       .toMap
 
   private val dotEnv: Map[String, String] =
-    sys.props.get("entropynator.env") match
+    val property = "entropynator.env"
+
+    sys.props.get(property) match
       case Some(p) =>
         val path = Path.of(p)
         if !Files.isRegularFile(path) then sys.error(s".env file not found at location $path")
         loadDotEnv(path)
-      case None => sys.error("entropynator.env system variable is missing")
+      case None => sys.error(property + " system property is missing")
 
-  private val certs: Path = sys.props.get("entropynator.certs") match
-    case Some(p) =>
-      val path = Path.of(p)
-      if !Files.isReadable(path) then sys.error(s"ca.crt not found at location $path")
-      else path
-    case None => sys.error("entropynator.certs system variable is missing")
+  private val certs: Path =
+    val property = "entropynator.certs"
+
+    sys.props.get(property) match
+      case Some(p) =>
+        val path = Path.of(p)
+        if !Files.isReadable(path) then sys.error(s"ca.crt not found at location $path")
+        else path
+      case None => sys.error(property + " system property is missing")
 
   private def sslContext(caPath: Path): SSLContext =
     val ca = Using.resource(Files.newInputStream(caPath)): in =>
