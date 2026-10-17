@@ -1,0 +1,15 @@
+ThisBuild / scalaVersion := "3.3.8"
+
+lazy val root = (project in file("."))
+  .settings(
+    name := "entropynator",
+    semanticdbEnabled := true,
+    scalacOptions += "-Wunused:imports",
+    run / fork := true,
+    libraryDependencies ++= Seq(
+      "org.eclipse.paho" % "org.eclipse.paho.client.mqttv3" % "1.2.5",
+      "com.lihaoyi" %% "upickle" % "4.4.3",
+      "com.typesafe.scala-logging" %% "scala-logging" % "3.9.6",
+      "ch.qos.logback" % "logback-classic" % "1.6.5",
+    ),
+  )

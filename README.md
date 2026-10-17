@@ -1,1 +1,78 @@
 # spectral-flow
+
+----
+bunch of TODOs
+
+_1_ coding
+
+- [ ] get these into a setup.sh
+- [ ] use the coloured logging from gringotts
+- [ ] use passwords from .env to generate mosquitto passwd file
+- [ ] entropynator_run.sh -> system property: -Dentropynator.env=a/b/.env
+- [ ] @silver: order of validations (also document them) to avoid ambiguity
+- [ ] @silver: validation of ranges for measuremnt per device type unit (e.g. temperature in celsius in [-50, 50])
+
+-> create users 
+
+docker run --rm -it -v "$(pwd)/config:/mosquitto/config" eclipse-mosquitto:2 \
+  mosquitto_passwd -c /mosquitto/config/passwd entropynator
+
+docker run --rm -it -v "$(pwd)/config:/mosquitto/config" eclipse-mosquitto:2 \
+  mosquitto_passwd /mosquitto/config/passwd pipeline
+
+docker run --rm -it -v "$(pwd)/config:/mosquitto/config" eclipse-mosquitto:2 \
+  mosquitto_passwd /mosquitto/config/passwd rogue
+
+-> set permissions
+
+sudo chown 1883:1883 config/passwd
+sudo chmod 0600 config/passwd
+
+sudo chown 1883:1883 config/mosquitto_acl
+sudo chmod 600 config/mosquitto_acl
+
+-> create certs 
+
+openssl req -new -x509 -days 365 -nodes -newkey rsa:4096 -keyout ca.key -out ca.crt -subj "/CN=local-ca"
+openssl genrsa -out server.key 2048
+openssl req -new -key server.key -out server.csr -subj "/CN=localhost"
+openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 365 -extfile <(printf "subjectAltName=DNS:localhost,IP:127.0.0.1")
+
+
+sudo chown 1883:1883 certs/server.crt
+sudo chmod 600 certs/server.crt 
+sudo chown 1883:1883 certs/server.key
+sudo chmod 600 certs/server.key
+
+sudo chown -R 1883:1883 ./mosquitto_data
+
+
+_2_ docs
+- [ ] security section for mosquitto: 2 users created in setup.sh + acl + tls
+- [ ] data reliability: qos 1, persistent sessions
+- [ ] iot-devices-fleet.json - used by both entropynator & pipeline --> add/rm device means restart entropynator & pipeline; there's no "hot-reload"; moving a device is forbidden; log a file hash at the beginning, so the clerk can check entropynator and pipeline use the same version 
+- [ ] assumption: devices are stationary and never relocated 
+
+
+-----------
+_3_ misc notes
+
+- extractor will just connect every 3 minutes and retrieve everything it finds
+
+
+-----------
+_4_ future phase
+- ts field name configurable per device type
+
+-----------
+tech stack: 
+- eclipse paho: communicate with mqtt
+- upickle: json handler
+
+- docker
+- mosquitto mqtt broker
+
+-----------
+_cmds for debugging_
+docker exec -it mosquitto mosquitto_sub -u pipeline -P X -t "test/scala" -v 
+docker exec -it mosquitto mosquitto_sub -d --cafile mosquitto/certs/ca.crt -h localhost -p 8883 -u pipeline -P X -i pipeline-test -c -q 1 -t "test/#" -v 
