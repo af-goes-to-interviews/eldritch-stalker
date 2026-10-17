@@ -87,8 +87,15 @@ object MessageFactory:
             reason = RejectionReason.UnsupportedSchemaVersion.label,
           ),
         )
+      case _ => accepted(now, baseMsg, validSummary)
 
-      case _ => (toJson(baseMsg), validSummary)
+  private def accepted(now: Instant, msg: MessageJsonModel, summary: MessageSummaryJsonModel) =
+    Random.nextInt(4) match
+      case i if i < 3 => (toJson(msg), summary)
+      case 3          =>
+        val js = writeJs(msg)
+        js.obj("ts") = ujson.Num(now.getEpochSecond)
+        (ujson.write(js).getBytes(UTF_8), summary.copy(ts = now.getEpochSecond.toString))
 
   private def malformedPayload(
       msg: MessageJsonModel,
@@ -289,7 +296,7 @@ object MessageFactory:
 
   private def validTimestamp(now: Instant, tz: ZoneId): String =
     Random.nextInt(3) match
-      case 0 => now.toString // TODO: this one has to be logged as "expected"
+      case 0 => now.toString
       case 1 => now.getEpochSecond.toString
       case 2 => DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(now.atZone(tz))
 
