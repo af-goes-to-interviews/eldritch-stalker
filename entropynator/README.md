@@ -1,5 +1,9 @@
 ## entropynator
 
+Lightweight test-data generator the publishes valid and broken messages to an MQTT broker
+
+--------------
+
 system properties: 
 -Dentropynator.env=a/b/.env
 -Dentropynator.certs=c/d/ca.crt
@@ -15,6 +19,7 @@ validation of iot-devices-fleet.json: duplicate device IDs can mask other proble
 - valid:
     - string, instant with offset/Z - strict RFC 3339 (iso 8601)
     - string, utc instant (unix timestamp in seconds)
+    - numeric, utc instant (unix timestamp in seconds)
 - invalid: 
     - string, local datetime (no offset/Z) - can't know if it's utc or local time and won't gamble it
     - string, date time with Z - in the far future
@@ -48,11 +53,36 @@ pipeline @silver level:
 4) ts
 5) measurement
 
-failure points: 
-invalid field x 5
-duplicated seq ID
+! order of validation:
+malformed payload
+schema version
+device ID
+seq
+ts
+measurement
+seq conflict
 
 ! store rejection reason @dlq
+Rejection reasons:
+SEQ_CONFLICT --> same (deviceId, seq) but different payload
+MALFORMED_PAYLOAD
+SCHEMA_VERSION_UNSUPPORTED
+SCHEMA_VERSION_MISSING
+SCHEMA_VERSION_WRONG_TYPE
+DEVICE_ID_WRONG_TYPE
+DEVICE_ID_MISSING
+DEVICE_ID_UNKNOWN
+SEQ_WRONG_TYPE
+SEQ_MISSING
+SEQ_OUT_OF_RANGE
+TS_MISSING
+TS_UNPARSEABLE
+TS_OUT_OF_RANGE
+TS_NO_OFFSET
+MEASUREMENT_WRONG_TYPE
+MEASUREMENT_MISSING
+MEASUREMENT_OUT_OF_RANGE
+
 
 ! have entropynator generate a jsonl file for the whole run with messageID + status (accepted/rejected + reason) + expected ts; compare this to the results of the pipeline
 
@@ -73,3 +103,4 @@ geiger counter -> µSv/h (micro sieverts per hour)
 emf -> µT (micro tesla)
 sound -> dB
 ion -> ions/cm^3
+

@@ -89,9 +89,9 @@ object Publisher extends LazyLogging:
 
     options
 
-  def publish(payload: String, topic: String): Unit =
+  def publish(payload: Array[Byte], topic: String): Unit =
     try
-      val message = new MqttMessage(payload.getBytes("UTF-8"))
+      val message = new MqttMessage(payload)
       message.setQos(1)
 
       publisher.publish(topic, message)

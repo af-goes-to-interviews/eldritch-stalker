@@ -5,6 +5,7 @@ import com.entropynator.domain.Device
 import com.entropynator.domain.DeviceType
 import com.entropynator.mqtt.MessageFactory
 import com.entropynator.mqtt.Publisher
+import com.entropynator.summary.SummaryWriter
 import com.typesafe.scalalogging.LazyLogging
 import org.eclipse.paho.client.mqttv3.MqttException
 
@@ -59,14 +60,21 @@ object Entropynator extends LazyLogging:
       case e: MqttException =>
         logger.error("Error shutting down MQTT publisher", e)
 
+    SummaryWriter.write()
+    logger.info("Wrote the summary")
+
+    logger.info("Shutdown preparation completed")
+
   private def publishMessages(devices: List[Device], deviceType: DeviceType): Unit =
     devices.foreach: device =>
-      Try(
-        Publisher.publish(MessageFactory.getFor(device), device.dType.publishTopic),
-      ).toEither match
+      Try {
+        val (msg, s) = MessageFactory.getFor(device)
+        Publisher.publish(msg, device.dType.publishTopic)
+        SummaryWriter.add(s)
+      }.toEither match
         case Left(problem) =>
           logger.error(
-            s"Could not publish to ${device.dType.publishTopic} for device ${device.id} because ${problem.getMessage}",
+            s"Device ${device.id} could not publish to ${device.dType.publishTopic} because ${problem.getMessage}",
             problem,
           )
         case _ => ()
