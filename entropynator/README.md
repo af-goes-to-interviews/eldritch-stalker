@@ -8,7 +8,7 @@ system properties:
 -Dentropynator.env=a/b/.env
 -Dentropynator.certs=c/d/ca.crt
 -Dentropynator.fleet.registry=config/iot-devices-fleet.json
--Dentropynator.homeDir=
+-Dentropynator.homeDir= -->logs will be here (in logs dir) + summary json will be written here summary_ts.json
 -Dentropynator.chaos.percentage=[1,100]
 
 ! known limitation:
@@ -32,7 +32,7 @@ validation of iot-devices-fleet.json: duplicate device IDs can mask other proble
     - null
     - wrong type 
     - missing
-    - numeric: 0, -5, number bigger than now 
+    - numeric: 0, -5, number bigger than now (window of 5 years, past|future)
 
 
 pipeline @silver level:
@@ -82,9 +82,6 @@ TS_NO_OFFSET
 MEASUREMENT_WRONG_TYPE
 MEASUREMENT_MISSING
 MEASUREMENT_OUT_OF_RANGE
-
-
-! have entropynator generate a jsonl file for the whole run with messageID + status (accepted/rejected + reason) + expected ts; compare this to the results of the pipeline
 
 ### message
 * fields:
