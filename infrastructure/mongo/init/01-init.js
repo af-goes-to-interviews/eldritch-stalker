@@ -1,6 +1,11 @@
+const need = name => {
+  const v = process.env[name];
+  if (!v) throw new Error(`missing env var: ${name}`);
+  return v;
+};
+
 const admin = db.getSiblingDB('admin');
 
-// One custom role per layer, scoped to that database only.
 const layers = [
   { db: 'bronze', role: 'bronze_append',  actions: ['find', 'insert'] },
   { db: 'dlq',    role: 'dlq_append',     actions: ['find', 'insert'] },
@@ -16,7 +21,16 @@ layers.forEach(({ db: name, role, actions }) => {
 });
 
 admin.createUser({
-  user: process.env.MONGO_PIPELINE_USERNAME,
-  pwd: process.env.MONGO_PIPELINE_PASSWORD,
+  user: 'pipeline',
+  pwd: need('MONGO_PIPELINE_PASSWORD'),
   roles: layers.map(l => ({ role: l.role, db: 'admin' })),
+});
+
+admin.createUser({
+  user: 'migrator',
+  pwd: need('MONGO_MIGRATOR_PASSWORD'),
+  roles: layers.flatMap(l => [
+    { role: 'dbAdmin',   db: l.db },
+    { role: 'readWrite', db: l.db },
+  ]),
 });
