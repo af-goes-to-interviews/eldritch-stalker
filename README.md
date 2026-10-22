@@ -48,12 +48,18 @@ sudo chown -R 1883:1883 ./mosquitto_data
 check the postgres schemas and users are created? \dn+, \du
 
 
+
+
 _2_ docs
-- [ ] security section for mosquitto: 2 users created in setup.sh + acl + tls
 - [ ] data reliability: qos 1, persistent sessions
 - [ ] iot-devices-fleet.json - used by both entropynator & pipeline --> add/rm device means restart entropynator & pipeline; there's no "hot-reload"; moving a device is forbidden; log a file hash at the beginning, so the clerk can check entropynator and pipeline use the same version 
 - [ ] assumption: devices are stationary and never relocated 
+- [ ] limitations: mosquitto config max_queued_messages = 1000 - the subscribers connect every 3 minutes, but if the number of devices gets very very big and the 3 minutes becomes something larger, that number should also be incresead (super-ok for now), or use a queue (e.g. Kafka)
 
+
+- security: 
+mosquitto: 2 users created in setup.sh + acl + tls
+dbs: non-superuser users for pipeline + migrator
 
 -----------
 _3_ misc notes
@@ -72,6 +78,8 @@ tech stack:
 
 - docker
 - mosquitto mqtt broker
+- mongodb
+- postgresql
 
 -----------
 _cmds for debugging_

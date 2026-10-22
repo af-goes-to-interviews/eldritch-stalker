@@ -14,6 +14,11 @@ system properties:
 ! known limitation:
 validation of iot-devices-fleet.json: duplicate device IDs can mask other problems and vice-versa
 
+### fleet config
+type, device ID, coords, IANA zone
++ example 
+
+
 ### ts field
 - all device types have the timestamp field named the same, "ts"
 - valid:
