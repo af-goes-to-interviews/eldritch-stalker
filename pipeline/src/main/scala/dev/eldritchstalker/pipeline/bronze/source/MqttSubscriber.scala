@@ -1,7 +1,7 @@
-package com.stalker.pipeline.bronze.source
+package dev.eldritchstalker.pipeline.bronze.source
 
-import com.stalker.pipeline.config.MqttConfig
 import com.typesafe.scalalogging.LazyLogging
+import dev.eldritchstalker.pipeline.config.MqttConfig
 import org.eclipse.paho.client.mqttv3.IMqttMessageListener
 import org.eclipse.paho.client.mqttv3.MqttCallback
 import org.eclipse.paho.client.mqttv3.MqttClient

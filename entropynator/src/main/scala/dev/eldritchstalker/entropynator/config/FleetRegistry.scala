@@ -1,11 +1,7 @@
-package com.entropynator.config
+package dev.eldritchstalker.entropynator.config
 
-import com.entropynator.domain.Device
-import com.entropynator.domain.DeviceId
-import com.entropynator.domain.DeviceType
-import com.entropynator.domain.Latitude
-import com.entropynator.domain.Longitude
 import com.typesafe.scalalogging.LazyLogging
+import dev.eldritchstalker.entropynator.domain.{Device, DeviceId, DeviceType, Latitude, Longitude}
 import upickle.read
 
 import java.nio.file.Files

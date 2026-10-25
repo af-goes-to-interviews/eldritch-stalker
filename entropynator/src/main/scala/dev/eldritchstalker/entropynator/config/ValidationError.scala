@@ -1,6 +1,6 @@
-package com.entropynator.config
+package dev.eldritchstalker.entropynator.config
 
-import com.entropynator.domain.DeviceId
+import dev.eldritchstalker.entropynator.domain.DeviceId
 
 sealed trait ValidationFailure:
   def msg: String

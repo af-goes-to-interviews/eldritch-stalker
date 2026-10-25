@@ -1,4 +1,4 @@
-package com.stalker.pipeline.config
+package dev.eldritchstalker.pipeline.config
 
 import pureconfig.ConfigReader
 

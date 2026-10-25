@@ -1,4 +1,4 @@
-package com.entropynator.mqtt
+package dev.eldritchstalker.entropynator.mqtt
 
 import com.typesafe.scalalogging.LazyLogging
 import org.eclipse.paho.client.mqttv3.MqttClient

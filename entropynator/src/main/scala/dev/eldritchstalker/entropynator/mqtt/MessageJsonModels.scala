@@ -1,4 +1,4 @@
-package com.entropynator.mqtt
+package dev.eldritchstalker.entropynator.mqtt
 
 import upickle.ReadWriter
 

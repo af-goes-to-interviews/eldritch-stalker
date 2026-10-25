@@ -1,4 +1,4 @@
-package com.entropynator.domain
+package dev.eldritchstalker.entropynator.domain
 
 import scala.concurrent.duration.*
 

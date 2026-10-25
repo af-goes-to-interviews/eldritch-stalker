@@ -1,4 +1,4 @@
-package com.stalker.pipeline.domain
+package dev.eldritchstalker.pipeline.domain
 
 sealed trait Trouble
 

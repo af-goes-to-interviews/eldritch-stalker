@@ -1,7 +1,6 @@
-package com.entropynator.summary
+package dev.eldritchstalker.entropynator.summary
 
-import com.entropynator.mqtt.MessageSummaryJsonModel
-import com.entropynator.mqtt.SummaryJsonModel
+import dev.eldritchstalker.entropynator.mqtt.{MessageSummaryJsonModel, SummaryJsonModel}
 
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files

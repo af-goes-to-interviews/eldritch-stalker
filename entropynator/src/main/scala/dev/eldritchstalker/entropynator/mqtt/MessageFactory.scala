@@ -1,17 +1,12 @@
-package com.entropynator.mqtt
+package dev.eldritchstalker.entropynator.mqtt
 
-import com.entropynator.domain.Device
-import com.entropynator.domain.DeviceId
-import com.entropynator.domain.DeviceType
-import com.entropynator.domain.DeviceType.ElectromagneticField
-import com.entropynator.domain.DeviceType.GeigerCounter
-import com.entropynator.domain.DeviceType.Ion
-import com.entropynator.domain.DeviceType.Sound
-import com.entropynator.domain.DeviceType.Temperature
-import com.entropynator.domain.Outcome
-import com.entropynator.domain.Outcome.Rejected
-import com.entropynator.domain.RejectionReason
-import com.entropynator.mqtt.MessageJsonModel
+import dev.eldritchstalker.entropynator.domain.DeviceType.ElectromagneticField
+import dev.eldritchstalker.entropynator.domain.DeviceType.GeigerCounter
+import dev.eldritchstalker.entropynator.domain.DeviceType.Ion
+import dev.eldritchstalker.entropynator.domain.DeviceType.Sound
+import dev.eldritchstalker.entropynator.domain.DeviceType.Temperature
+import dev.eldritchstalker.entropynator.domain.Outcome.Rejected
+import dev.eldritchstalker.entropynator.domain.{Device, DeviceId, DeviceType, Outcome, RejectionReason}
 import upickle.default.*
 import upickle.write
 

@@ -1,4 +1,4 @@
-package com.entropynator.domain
+package dev.eldritchstalker.entropynator.domain
 
 enum Outcome(val label: String):
   case Accepted extends Outcome("ACCEPTED")

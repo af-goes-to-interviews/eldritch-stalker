@@ -1,9 +1,9 @@
-package com.stalker.pipeline.bronze
+package dev.eldritchstalker.pipeline.bronze
 
-import com.stalker.pipeline.bronze.source.MqttSubscriber
-import com.stalker.pipeline.config.IngestionConfig
-import com.stalker.pipeline.domain.{ IngestionTrouble, Trouble }
 import com.typesafe.scalalogging.LazyLogging
+import dev.eldritchstalker.pipeline.bronze.source.MqttSubscriber
+import dev.eldritchstalker.pipeline.config.IngestionConfig
+import dev.eldritchstalker.pipeline.domain.{IngestionTrouble, Trouble}
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
 import org.eclipse.paho.client.mqttv3.MqttCallback
 import org.eclipse.paho.client.mqttv3.MqttMessage

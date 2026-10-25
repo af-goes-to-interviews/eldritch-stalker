@@ -1,12 +1,10 @@
-package com.entropynator
+package dev.eldritchstalker.entropynator
 
-import com.entropynator.config.FleetRegistry
-import com.entropynator.domain.Device
-import com.entropynator.domain.DeviceType
-import com.entropynator.mqtt.MessageFactory
-import com.entropynator.mqtt.Publisher
-import com.entropynator.summary.SummaryWriter
 import com.typesafe.scalalogging.LazyLogging
+import dev.eldritchstalker.entropynator.config.FleetRegistry
+import dev.eldritchstalker.entropynator.domain.{Device, DeviceType}
+import dev.eldritchstalker.entropynator.mqtt.{MessageFactory, Publisher}
+import dev.eldritchstalker.entropynator.summary.SummaryWriter
 import org.eclipse.paho.client.mqttv3.MqttException
 
 import java.util.concurrent.Executors
