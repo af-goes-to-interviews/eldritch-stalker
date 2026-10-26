@@ -3,16 +3,19 @@ package dev.eldritchstalker.pipeline.bronze
 import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.pipeline.bronze.source.MqttSubscriber
 import dev.eldritchstalker.pipeline.config.IngestionConfig
-import dev.eldritchstalker.pipeline.domain.{IngestionTrouble, Trouble}
+import dev.eldritchstalker.pipeline.domain.{ BronzeRecordDto, IngestionTrouble, Trouble }
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
 import org.eclipse.paho.client.mqttv3.MqttCallback
 import org.eclipse.paho.client.mqttv3.MqttMessage
 import pureconfig.ConfigSource
 
+import java.time.Instant
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import scala.concurrent.duration.DurationInt
 import scala.util.control.NonFatal
+
+import java.nio.charset.StandardCharsets.UTF_8
 
 object Ingest extends LazyLogging:
   private case class PendingMsg(id: Int, topic: String, payload: Array[Byte])
@@ -46,8 +49,11 @@ object Ingest extends LazyLogging:
               s" counter is: ${counter.incrementAndGet()}",
           )
           // TODO: rm counter after debugging
-        finally
-          latestActivityMarker.set(System.nanoTime())
+          // TODO: get batchID from Airflow (and document it)
+          val persistMe =
+            upickle.write(BronzeRecordDto(topic, 1L, Instant.now().toEpochMilli, String(message.getPayload, UTF_8)))
+          logger.info(s"Going to persist $persistMe!")
+        finally latestActivityMarker.set(System.nanoTime())
 
       override def connectionLost(cause: Throwable): Unit =
         logger.warn("MQTT connection lost", cause)
