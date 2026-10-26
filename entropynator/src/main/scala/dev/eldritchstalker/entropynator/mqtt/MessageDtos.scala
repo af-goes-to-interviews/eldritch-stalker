@@ -2,10 +2,10 @@ package dev.eldritchstalker.entropynator.mqtt
 
 import upickle.ReadWriter
 
-case class MessageJsonModel(schema_version: Int, device_id: String, seq: Long, ts: String, measurement: Float)
+case class MessageDto(schema_version: Int, device_id: String, seq: Long, ts: String, measurement: Float)
     derives ReadWriter
 
-case class MessageSummaryJsonModel(
+case class MessageSummaryDto(
     device_id: String,
     seq: String,
     ts: String,
@@ -14,4 +14,4 @@ case class MessageSummaryJsonModel(
     reason: String = "",
 ) derives ReadWriter
 
-case class SummaryJsonModel(messages: List[MessageSummaryJsonModel]) derives ReadWriter
+case class SummaryDto(messages: List[MessageSummaryDto]) derives ReadWriter

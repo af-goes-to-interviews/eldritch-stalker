@@ -6,7 +6,7 @@ import dev.eldritchstalker.entropynator.domain.DeviceType.Ion
 import dev.eldritchstalker.entropynator.domain.DeviceType.Sound
 import dev.eldritchstalker.entropynator.domain.DeviceType.Temperature
 import dev.eldritchstalker.entropynator.domain.Outcome.Rejected
-import dev.eldritchstalker.entropynator.domain.{Device, DeviceId, DeviceType, Outcome, RejectionReason}
+import dev.eldritchstalker.entropynator.domain.{ Device, DeviceId, DeviceType, Outcome, RejectionReason }
 import upickle.default.*
 import upickle.write
 
@@ -36,9 +36,9 @@ object MessageFactory:
         else 1400 / num
       case None => sys.error(property + " system property missing")
 
-  def getFor(device: Device): (Array[Byte], MessageSummaryJsonModel) =
+  def getFor(device: Device): (Array[Byte], MessageSummaryDto) =
     val now = Instant.now.truncatedTo(ChronoUnit.MILLIS)
-    val baseMsg = MessageJsonModel(
+    val baseMsg = MessageDto(
       1,
       device.id.value,
       seq(device.id),
@@ -47,7 +47,7 @@ object MessageFactory:
     )
 
     val validSummary =
-      MessageSummaryJsonModel(device.id.value, baseMsg.seq.toString, baseMsg.ts, now.toString, Outcome.Accepted.label)
+      MessageSummaryDto(device.id.value, baseMsg.seq.toString, baseMsg.ts, now.toString, Outcome.Accepted.label)
     val rejectedSummary = validSummary.copy(outcome = Rejected.label)
 
     Random.nextInt(chaosGauge) match
@@ -84,7 +84,7 @@ object MessageFactory:
         )
       case _ => accepted(now, baseMsg, validSummary)
 
-  private def accepted(now: Instant, msg: MessageJsonModel, summary: MessageSummaryJsonModel) =
+  private def accepted(now: Instant, msg: MessageDto, summary: MessageSummaryDto) =
     Random.nextInt(4) match
       case i if i < 3 => (toJson(msg), summary)
       case 3          =>
@@ -92,19 +92,16 @@ object MessageFactory:
         js.obj("ts") = ujson.Num(now.getEpochSecond)
         (ujson.write(js).getBytes(UTF_8), summary.copy(ts = now.getEpochSecond.toString))
 
-  private def malformedPayload(
-      msg: MessageJsonModel,
-      summary: MessageSummaryJsonModel,
-  ): (Array[Byte], MessageSummaryJsonModel) =
+  private def malformedPayload(msg: MessageDto, summary: MessageSummaryDto): (Array[Byte], MessageSummaryDto) =
     (
       msg.toString.getBytes,
       summary.copy(reason = RejectionReason.MalformedPayload.label),
     )
 
   private def brokenSchemaVersion(
-      msg: MessageJsonModel,
-      summary: MessageSummaryJsonModel,
-  ): (Array[Byte], MessageSummaryJsonModel) =
+      msg: MessageDto,
+      summary: MessageSummaryDto,
+  ): (Array[Byte], MessageSummaryDto) =
     val field = "schema_version"
 
     choice(
@@ -122,10 +119,7 @@ object MessageFactory:
       ),
     )
 
-  private def brokenDeviceId(
-      msg: MessageJsonModel,
-      summary: MessageSummaryJsonModel,
-  ): (Array[Byte], MessageSummaryJsonModel) =
+  private def brokenDeviceId(msg: MessageDto, summary: MessageSummaryDto): (Array[Byte], MessageSummaryDto) =
     val field = "device_id"
 
     choice(
@@ -139,10 +133,7 @@ object MessageFactory:
       ),
       (toJson(msg.copy(device_id = "potato")), summary.copy(reason = RejectionReason.UnknownDeviceId.label)),
     )
-  private def brokenSeq(
-      msg: MessageJsonModel,
-      summary: MessageSummaryJsonModel,
-  ): (Array[Byte], MessageSummaryJsonModel) =
+  private def brokenSeq(msg: MessageDto, summary: MessageSummaryDto): (Array[Byte], MessageSummaryDto) =
     val field = "seq"
 
     choice(
@@ -158,11 +149,11 @@ object MessageFactory:
     )
 
   private def brokenTs(
-      msg: MessageJsonModel,
-      summary: MessageSummaryJsonModel,
+      msg: MessageDto,
+      summary: MessageSummaryDto,
       now: Instant,
       tz: ZoneId,
-  ): (Array[Byte], MessageSummaryJsonModel) =
+  ): (Array[Byte], MessageSummaryDto) =
     val field = "ts"
     val localDateTime = LocalDateTime.ofInstant(now, tz)
     val futureTs =
@@ -210,10 +201,10 @@ object MessageFactory:
     )
 
   private def multipleBrokens(
-      msg: MessageJsonModel,
-      summary: MessageSummaryJsonModel,
+      msg: MessageDto,
+      summary: MessageSummaryDto,
       device: Device,
-  ): (Array[Byte], MessageSummaryJsonModel) =
+  ): (Array[Byte], MessageSummaryDto) =
     choice(
       (
         toJson(msg.copy(schema_version = -1, ts = "potato")),
@@ -250,10 +241,10 @@ object MessageFactory:
     )
 
   private def brokenMeasurement(
-      msg: MessageJsonModel,
-      summary: MessageSummaryJsonModel,
+      msg: MessageDto,
+      summary: MessageSummaryDto,
       deviceType: DeviceType,
-  ): (Array[Byte], MessageSummaryJsonModel) =
+  ): (Array[Byte], MessageSummaryDto) =
     val field = "measurement"
 
     choice(
@@ -271,20 +262,20 @@ object MessageFactory:
       ),
     )
 
-  private def choice(options: (Array[Byte], MessageSummaryJsonModel)*) =
+  private def choice(options: (Array[Byte], MessageSummaryDto)*) =
     options(Random.nextInt(options.length))
 
-  private def toJson(msg: MessageJsonModel): Array[Byte] = write(msg).getBytes(UTF_8)
+  private def toJson(msg: MessageDto): Array[Byte] = write(msg).getBytes(UTF_8)
 
-  private def toJsonWithoutField(msg: MessageJsonModel, field: String): Array[Byte] =
+  private def toJsonWithoutField(msg: MessageDto, field: String): Array[Byte] =
     ujson.write(writeJs(msg).obj.remove(field)).getBytes(UTF_8)
 
-  private def toJsonWithPotatoField(msg: MessageJsonModel, field: String): Array[Byte] =
+  private def toJsonWithPotatoField(msg: MessageDto, field: String): Array[Byte] =
     val js = writeJs(msg)
     js.obj(field) = ujson.Str("potato")
     ujson.write(js).getBytes(UTF_8)
 
-  private def toJsonWithNumField(msg: MessageJsonModel, field: String): Array[Byte] =
+  private def toJsonWithNumField(msg: MessageDto, field: String): Array[Byte] =
     val js = writeJs(msg)
     js.obj(field) = ujson.Num(5)
     ujson.write(js).getBytes(UTF_8)

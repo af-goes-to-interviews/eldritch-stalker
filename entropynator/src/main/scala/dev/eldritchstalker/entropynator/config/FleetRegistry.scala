@@ -1,7 +1,7 @@
 package dev.eldritchstalker.entropynator.config
 
 import com.typesafe.scalalogging.LazyLogging
-import dev.eldritchstalker.entropynator.domain.{Device, DeviceId, DeviceType, Latitude, Longitude}
+import dev.eldritchstalker.entropynator.domain.{ Device, DeviceId, DeviceType, Latitude, Longitude }
 import upickle.read
 
 import java.nio.file.Files
@@ -23,7 +23,7 @@ object FleetRegistry extends LazyLogging:
         else sys.error(s"$property system property $path is unreadable")
       case None => sys.error(property + " system property missing")
 
-  private def toDevice(typeName: String, jsonDevice: DeviceJsonModel): Either[String, Device] =
+  private def toDevice(typeName: String, jsonDevice: DeviceDto): Either[String, Device] =
     for
       t <- Try(DeviceType.valueOf(typeName)).toEither.left.map(_ => s"Unknown device type $typeName")
       id <- DeviceId.from(jsonDevice.device_id)
@@ -31,7 +31,7 @@ object FleetRegistry extends LazyLogging:
       lg <- Longitude.from(jsonDevice.longitude)
     yield Device(t, id, lat, lg, ZoneId.of(jsonDevice.tz))
 
-  private def parse(rawDevices: Map[String, List[DeviceJsonModel]]): List[Either[DeviceValidationFailure, Device]] =
+  private def parse(rawDevices: Map[String, List[DeviceDto]]): List[Either[DeviceValidationFailure, Device]] =
     (for
       (deviceType, entries) <- rawDevices
       (device, idx) <- entries.zipWithIndex
@@ -50,7 +50,7 @@ object FleetRegistry extends LazyLogging:
     else
       logger.info(s"Loading IoT fleet registry from $fleetRegistryPath, with SHA-256 of ${sha256File(bytes)}")
 
-      Try(read[FleetRegistryJsonModel](registryFile)).toEither match
+      Try(read[FleetRegistryDto](registryFile)).toEither match
         case Right(raw) =>
           val devices = parse(raw.devices)
           val parted = devices.partition(_.isLeft)

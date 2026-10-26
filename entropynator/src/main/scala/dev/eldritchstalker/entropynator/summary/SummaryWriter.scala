@@ -1,6 +1,6 @@
 package dev.eldritchstalker.entropynator.summary
 
-import dev.eldritchstalker.entropynator.mqtt.{MessageSummaryJsonModel, SummaryJsonModel}
+import dev.eldritchstalker.entropynator.mqtt.{ MessageSummaryDto, SummaryDto }
 
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import scala.jdk.CollectionConverters.*
 
 object SummaryWriter:
-  private val summaries = new ConcurrentLinkedQueue[MessageSummaryJsonModel]()
+  private val summaries = new ConcurrentLinkedQueue[MessageSummaryDto]()
 
   private val homeDir: Path =
     val property = "entropynator.homeDir"
@@ -22,10 +22,10 @@ object SummaryWriter:
         else sys.error(s"$property system property $path is un-writeable")
       case None => sys.error(property + " system property missing")
 
-  def add(summary: MessageSummaryJsonModel): Unit = summaries.add(summary)
+  def add(summary: MessageSummaryDto): Unit = summaries.add(summary)
 
   def write(): Unit =
     Files.write(
       homeDir.resolve(s"summary_${summaries.size}_${Instant.now.toEpochMilli.toString}.json"),
-      upickle.write(SummaryJsonModel(summaries.asScala.toList)).getBytes(UTF_8),
+      upickle.write(SummaryDto(summaries.asScala.toList)).getBytes(UTF_8),
     )
