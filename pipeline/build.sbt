@@ -10,8 +10,12 @@ lazy val root = (project in file("."))
       "com.github.pureconfig" %% "pureconfig-core" % "0.17.11",
       "org.eclipse.paho" % "org.eclipse.paho.client.mqttv3" % "1.2.5",
       "com.lihaoyi" %% "upickle" % "4.4.3",
+
+      "org.mongodb.scala" %% "mongo-scala-driver" % "5.13.0",
+
       "com.typesafe.scala-logging" %% "scala-logging" % "3.9.6",
       "ch.qos.logback" % "logback-classic" % "1.6.6",
+
       "org.scalameta" %% "munit" % "1.3.6" % Test,
       "org.scalacheck" %% "scalacheck" % "1.20.0" % Test,
     ),

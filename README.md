@@ -64,8 +64,7 @@ dbs: non-superuser users for pipeline + migrator
 -----------
 _3_ misc notes
 
-- extractor will just connect every 3 minutes and retrieve everything it finds
-
+- extractor will just connect every 3 minutes and retrieve everything it finds (as long as it takes < 60s or what's configured)
 
 -----------
 _4_ future phase
@@ -75,6 +74,7 @@ _4_ future phase
 tech stack: 
 - eclipse paho: communicate with mqtt
 - upickle: json handler
+- pureconfig: configuration file reader
 
 - docker
 - mosquitto mqtt broker

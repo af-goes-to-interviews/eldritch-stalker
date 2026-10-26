@@ -1,7 +1,7 @@
 package dev.eldritchstalker.pipeline.bronze.source
 
 import com.typesafe.scalalogging.LazyLogging
-import dev.eldritchstalker.pipeline.config.MqttConfig
+import dev.eldritchstalker.pipeline.config.Mqtt
 import org.eclipse.paho.client.mqttv3.IMqttMessageListener
 import org.eclipse.paho.client.mqttv3.MqttCallback
 import org.eclipse.paho.client.mqttv3.MqttClient
@@ -15,7 +15,7 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
 import scala.util.Using
 
-class MqttSubscriber(config: MqttConfig) extends LazyLogging:
+class MqttSubscriber(config: Mqtt) extends LazyLogging:
   private val QosAtLeastOnce = 1
   private val client =
     MqttClient(config.serverUri, config.clientId, MemoryPersistence())
@@ -26,7 +26,7 @@ class MqttSubscriber(config: MqttConfig) extends LazyLogging:
   def connect(): Unit =
     logger.info(s"Connecting to ${client.getClientId}")
     client.connect(clientOptions)
-    logger.info(s"Connected ")
+    logger.info(s"Connected to ${client.getClientId}")
 
   def subscribe(topic: String): Unit = client.subscribe(topic)
 

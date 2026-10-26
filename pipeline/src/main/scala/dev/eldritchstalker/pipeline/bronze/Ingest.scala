@@ -3,35 +3,41 @@ package dev.eldritchstalker.pipeline.bronze
 import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.pipeline.bronze.source.MqttSubscriber
 import dev.eldritchstalker.pipeline.config.IngestionConfig
-import dev.eldritchstalker.pipeline.domain.{ BronzeRecordDto, IngestionTrouble, Trouble }
+import dev.eldritchstalker.pipeline.domain.BronzeRecordDto
+import dev.eldritchstalker.pipeline.domain.IngestionTrouble
+import dev.eldritchstalker.pipeline.domain.Trouble
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
 import org.eclipse.paho.client.mqttv3.MqttCallback
 import org.eclipse.paho.client.mqttv3.MqttMessage
+import org.mongodb.scala.Document
+import org.mongodb.scala.MongoClient
+import org.mongodb.scala.SingleObservableFuture
 import pureconfig.ConfigSource
 
+import java.nio.charset.StandardCharsets.UTF_8
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import scala.concurrent.Await
 import scala.concurrent.duration.DurationInt
 import scala.util.control.NonFatal
 
-import java.nio.charset.StandardCharsets.UTF_8
-
 object Ingest extends LazyLogging:
-  private case class PendingMsg(id: Int, topic: String, payload: Array[Byte])
+  private case class Outsiders(mqttClient: MqttSubscriber, mongoClient: MongoClient)
 
   private val AllSensors = "sensors/#"
+  private val BronzeDb = "bronze"
   private val counter = new AtomicInteger(0)
   private val latestActivityMarker = AtomicLong(System.nanoTime())
 
   def run(): Either[Trouble, Unit] =
     configure().flatMap: cfg =>
-      getReady(cfg).flatMap: client =>
-        try execute(cfg, client)
-        finally cleanUp(client)
+      getReady(cfg).flatMap: outsiders =>
+        try execute(cfg, outsiders)
+        finally cleanUp(outsiders)
 
   private def configure(): Either[IngestionTrouble, IngestionConfig] =
-    ConfigSource.default.at("ingestion").load[IngestionConfig] match
+    ConfigSource.default.load[IngestionConfig] match
       case Left(problem) =>
         logger.error(s"Could not complete step: ingestion - configure: ${problem.prettyPrint()}")
         Left(IngestionTrouble(problem.prettyPrint()))
@@ -39,7 +45,13 @@ object Ingest extends LazyLogging:
         logger.info(s"Loaded ingest config: $cfg")
         Right(cfg)
 
-  private def getReady(config: IngestionConfig): Either[IngestionTrouble, MqttSubscriber] =
+  private def getReady(config: IngestionConfig): Either[IngestionTrouble, Outsiders] =
+    for
+      mqttClient <- getMqttClientReady(config)
+      mongoClient <- getMongoClientReady(config)
+    yield Outsiders(mqttClient, mongoClient)
+
+  private def getMqttClientReady(config: IngestionConfig): Either[IngestionTrouble, MqttSubscriber] =
     val client = MqttSubscriber(config.mqtt)
     client.configure(new MqttCallback:
       override def messageArrived(topic: String, message: MqttMessage): Unit =
@@ -65,15 +77,24 @@ object Ingest extends LazyLogging:
       Right(client)
     catch
       case NonFatal(e) =>
-        logAndLeft("Could not complete step: ingestion - get ready", e)
+        logAndLeft("Could not complete step: ingestion - get mqtt client ready", e)
 
-  private def execute(config: IngestionConfig, client: MqttSubscriber): Either[IngestionTrouble, Unit] =
+  private def getMongoClientReady(config: IngestionConfig): Either[IngestionTrouble, MongoClient] =
+    try
+      logger.info(s"Connecting to ${config.mongo}")
+      val client = MongoClient(config.mongo.connectionStr)
+      Await.result(client.getDatabase(BronzeDb).runCommand(Document("ping" -> 1)).toFuture(), 5.seconds)
+      logger.info(s"Connected to ${config.mongo}: ${client.getClusterDescription.getShortDescription}")
+      Right(client)
+    catch case NonFatal(e) => logAndLeft("Could not complete step: ingestion - get mongo client ready", e)
+
+  private def execute(config: IngestionConfig, outsiders: Outsiders): Either[IngestionTrouble, Unit] =
     logger.info(s"Subscribing to $AllSensors topic")
     try
-      client.subscribe(AllSensors)
+      outsiders.mqttClient.subscribe(AllSensors)
 
-      val idle = config.maxIdleDuration.seconds.toNanos
-      val deadline = System.nanoTime() + config.maxTotalDuration.seconds.toNanos
+      val idle = config.ingestion.maxIdleDuration.seconds.toNanos
+      val deadline = System.nanoTime() + config.ingestion.maxTotalDuration.seconds.toNanos
       latestActivityMarker.set(System.nanoTime())
 
       while System.nanoTime() - latestActivityMarker.get() < idle && System.nanoTime() < deadline do Thread.sleep(100)
@@ -83,9 +104,10 @@ object Ingest extends LazyLogging:
       case NonFatal(e) =>
         logAndLeft("Could not complete step: ingestion - execute", e)
 
-  private def cleanUp(client: MqttSubscriber): Unit =
+  private def cleanUp(outsiders: Outsiders): Unit =
     try
-      client.disconnect()
+      outsiders.mqttClient.disconnect()
+      outsiders.mongoClient.close()
       logger.info("Successful clean up")
     catch case NonFatal(e) => logger.error("Could not complete step: ingestion - clean up", e)
 
