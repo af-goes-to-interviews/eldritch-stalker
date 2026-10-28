@@ -19,7 +19,9 @@ import java.time.Instant
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import scala.concurrent.Await
+import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.DurationInt
+import scala.util.{ Failure, Random, Success }
 import scala.util.control.NonFatal
 
 object Ingest extends LazyLogging:
@@ -27,7 +29,9 @@ object Ingest extends LazyLogging:
 
   private val AllSensors = "sensors/#"
   private val BronzeDb = "bronze"
-  private val counter = new AtomicInteger(0)
+  private val CollectionName = "raw_messages"
+  private val counterInserts = AtomicLong(0)
+  private val counterAllMsgs = AtomicLong(0)
   private val latestActivityMarker = AtomicLong(System.nanoTime())
 
   def run(): Either[Trouble, Unit] =
@@ -47,30 +51,48 @@ object Ingest extends LazyLogging:
 
   private def getReady(config: IngestionConfig): Either[IngestionTrouble, Outsiders] =
     for
-      mqttClient <- getMqttClientReady(config)
       mongoClient <- getMongoClientReady(config)
+      mqttClient <- getMqttClientReady(config, mongoClient)
     yield Outsiders(mqttClient, mongoClient)
 
-  private def getMqttClientReady(config: IngestionConfig): Either[IngestionTrouble, MqttSubscriber] =
+  private def getMqttClientReady(
+      config: IngestionConfig,
+      mongoClient: MongoClient,
+  ): Either[IngestionTrouble, MqttSubscriber] =
     val client = MqttSubscriber(config.mqtt)
     client.configure(new MqttCallback:
       override def messageArrived(topic: String, message: MqttMessage): Unit =
+        counterAllMsgs.incrementAndGet()
+
         try
-          logger.info(
-            s"Got msg ${message.getId} qos ${message.getQos}, is dupe = ${message.isDuplicate}, is retained = ${message.isRetained}" +
-              s" counter is: ${counter.incrementAndGet()}",
-          )
-          // TODO: rm counter after debugging
           // TODO: get batchID from Airflow (and document it)
-          val persistMe =
-            upickle.write(BronzeRecordDto(topic, 1L, Instant.now().toEpochMilli, String(message.getPayload, UTF_8)))
-          logger.info(s"Going to persist $persistMe!")
+          val bronzeDto =
+            upickle.write(BronzeRecordDto(topic, -1L, Instant.now().toEpochMilli, String(message.getPayload, UTF_8)))
+          logger.trace(
+            s"Received msg isDuplicate=${message.isDuplicate} isRetained=${message.isRetained}, transformed into: $bronzeDto",
+          )
+
+          val insertResult = Await.result(
+            mongoClient
+              .getDatabase(BronzeDb)
+              .getCollection(CollectionName)
+              .insertOne(Document(bronzeDto))
+              .toFuture(),
+            5.seconds,
+          )
+
+          if insertResult.wasAcknowledged() then
+            counterInserts.incrementAndGet()
+            logger.trace(s"Insert OK, id = ${insertResult.getInsertedId}")
+          else throw IllegalStateException("Mongo insert not ack")
+
         finally latestActivityMarker.set(System.nanoTime())
 
       override def connectionLost(cause: Throwable): Unit =
         logger.warn("MQTT connection lost", cause)
 
-      override def deliveryComplete(token: IMqttDeliveryToken): Unit = ())
+      override def deliveryComplete(token: IMqttDeliveryToken): Unit =
+        logger.trace(s"Delivery done for ${token.getMessage}"))
 
     try
       client.connect()
@@ -97,7 +119,13 @@ object Ingest extends LazyLogging:
       val deadline = System.nanoTime() + config.ingestion.maxTotalDuration.seconds.toNanos
       latestActivityMarker.set(System.nanoTime())
 
-      while System.nanoTime() - latestActivityMarker.get() < idle && System.nanoTime() < deadline do Thread.sleep(100)
+      while System.nanoTime() - latestActivityMarker.get() < idle && System.nanoTime() < deadline do
+        logger.debug("Zzz")
+        Thread.sleep(100)
+
+      logger.info(
+        s"Finished processing messages. Got ${counterAllMsgs.get()} messages and inserted ${counterInserts.get()}",
+      )
 
       Right(())
     catch
@@ -107,7 +135,9 @@ object Ingest extends LazyLogging:
   private def cleanUp(outsiders: Outsiders): Unit =
     try
       outsiders.mqttClient.disconnect()
+      logger.info("MQTT client disconnected")
       outsiders.mongoClient.close()
+      logger.info("MongoDB client disconnected")
       logger.info("Successful clean up")
     catch case NonFatal(e) => logger.error("Could not complete step: ingestion - clean up", e)
 

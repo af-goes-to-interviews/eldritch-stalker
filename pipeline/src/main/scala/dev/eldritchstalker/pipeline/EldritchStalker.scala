@@ -8,4 +8,6 @@ object EldritchStalker extends LazyLogging:
   @main
   def main(): Unit =
     logger.info("Hello")
-    Ingest.run()
+    val result = Ingest.run()
+
+    sys.exit(if result.isRight then 0 else 1)
