@@ -11,8 +11,14 @@ system properties:
 -Dentropynator.homeDir= -->logs will be here (in logs dir) + summary json will be written here summary_ts.json
 -Dentropynator.chaos.percentage=[1,100]
 
-! known limitation:
-validation of iot-devices-fleet.json: duplicate device IDs can mask other problems and vice-versa
+###  known limitations/constraints:
+- validation of iot-devices-fleet.json: duplicate device IDs can mask other problems and vice-versa
+- messages are valid UTF-8 JSON 
+
+### fleet config
+type, device ID, coords, IANA zone
++ example 
+
 
 ### ts field
 - all device types have the timestamp field named the same, "ts"
@@ -33,7 +39,6 @@ validation of iot-devices-fleet.json: duplicate device IDs can mask other proble
     - wrong type 
     - missing
     - numeric: 0, -5, number bigger than now (window of 5 years, past|future)
-
 
 pipeline @silver level:
 - string - instant with offset/z -> accepted
@@ -93,11 +98,10 @@ MEASUREMENT_OUT_OF_RANGE
 
 !  schema version 1 - expected fields    
 
-
 ### device type - unit of measurement contracts: 
 temperature -> celsius degree
 geiger counter -> µSv/h (micro sieverts per hour)
 emf -> µT (micro tesla)
 sound -> dB
 ion -> ions/cm^3
-
+ 

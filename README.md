@@ -45,21 +45,29 @@ sudo chmod 600 certs/server.key
 
 sudo chown -R 1883:1883 ./mosquitto_data
 
+! have the pipeline subscribe, so the first batch of messages won't get lost - something like this: 
+docker exec mosquitto mosquitto_sub -d --cafile mosquitto/certs/ca.crt -h localhost -p 8883  -u pipeline -P ${mqtt pswd} -i eldritch-stalker -c -q 1 -t "sensors/#" -v -W 2
+
 check the postgres schemas and users are created? \dn+, \du
 
 
+
+
 _2_ docs
-- [ ] security section for mosquitto: 2 users created in setup.sh + acl + tls
 - [ ] data reliability: qos 1, persistent sessions
 - [ ] iot-devices-fleet.json - used by both entropynator & pipeline --> add/rm device means restart entropynator & pipeline; there's no "hot-reload"; moving a device is forbidden; log a file hash at the beginning, so the clerk can check entropynator and pipeline use the same version 
 - [ ] assumption: devices are stationary and never relocated 
+- [ ] limitations: mosquitto config max_queued_messages = 1000 - the subscribers connect every 3 minutes, but if the number of devices gets very very big and the 3 minutes becomes something larger, that number should also be incresead (super-ok for now), or use a queue (e.g. Kafka)
 
+
+- security: 
+mosquitto: 2 users created in setup.sh + acl + tls
+dbs: non-superuser users for pipeline + migrator
 
 -----------
 _3_ misc notes
 
-- extractor will just connect every 3 minutes and retrieve everything it finds
-
+- extractor will just connect every 3 minutes and retrieve everything it finds (as long as it takes < 60s or what's configured)
 
 -----------
 _4_ future phase
@@ -69,9 +77,12 @@ _4_ future phase
 tech stack: 
 - eclipse paho: communicate with mqtt
 - upickle: json handler
+- pureconfig: configuration file reader
 
 - docker
 - mosquitto mqtt broker
+- mongodb
+- postgresql
 
 -----------
 _cmds for debugging_
