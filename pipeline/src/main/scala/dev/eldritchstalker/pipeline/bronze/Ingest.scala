@@ -3,13 +3,11 @@ package dev.eldritchstalker.pipeline.bronze
 import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.pipeline.bronze.source.MqttSubscriber
 import dev.eldritchstalker.pipeline.config.IngestionConfig
-import dev.eldritchstalker.pipeline.domain.CauseOfDemise
+import dev.eldritchstalker.pipeline.domain.{AuditDb, BronzeDb, CauseOfDemise, IngestionTrouble, RunSummary}
 import dev.eldritchstalker.pipeline.domain.CauseOfDemise.CouldNotInsert
 import dev.eldritchstalker.pipeline.domain.CauseOfDemise.IdleExceeded
 import dev.eldritchstalker.pipeline.domain.CauseOfDemise.LostMqttConn
 import dev.eldritchstalker.pipeline.domain.CauseOfDemise.TotalDurationExceeded
-import dev.eldritchstalker.pipeline.domain.IngestionTrouble
-import dev.eldritchstalker.pipeline.domain.RunSummary
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
 import org.eclipse.paho.client.mqttv3.MqttCallback
 import org.eclipse.paho.client.mqttv3.MqttMessage
@@ -43,9 +41,7 @@ object Ingest extends LazyLogging:
     def isTerminated: Boolean = termination.isCompleted
     def terminatedBy: CauseOfDemise = termination.future.value.flatMap(_.toOption).getOrElse(IdleExceeded)
 
-  private val AllSensors = "sensors/#"
-  private val BronzeDb = "bronze"
-  private val CollectionName = "raw_messages"
+  private val AllSensors = "sensors/#" 
 
   def run(): Either[IngestionTrouble, RunSummary] =
     val state = State()
@@ -102,8 +98,8 @@ object Ingest extends LazyLogging:
         try
           val insertResult = Await.result(
             mongoClient
-              .getDatabase(BronzeDb)
-              .getCollection(CollectionName)
+              .getDatabase(BronzeDb.Name)
+              .getCollection(BronzeDb.RawCollectionName)
               .insertOne(
                 Document(
                   "batchId" -> BsonInt64(-1L),
@@ -139,7 +135,7 @@ object Ingest extends LazyLogging:
     try
       logger.info(s"Connecting to ${config.mongo}")
       val client = MongoClient(config.mongo.connectionStr)
-      Await.result(client.getDatabase(BronzeDb).runCommand(Document("ping" -> 1)).toFuture(), 5.seconds)
+      Await.result(client.getDatabase(BronzeDb.Name).runCommand(Document("ping" -> 1)).toFuture(), 5.seconds)
       logger.info(s"Connected to ${config.mongo}: ${client.getClusterDescription.getShortDescription}")
 
       Right(client)
@@ -186,8 +182,8 @@ object Ingest extends LazyLogging:
     try
       Await.result(
         mongoClient
-          .getDatabase(BronzeDb)
-          .getCollection("ingestion_metrics")
+          .getDatabase(AuditDb.Name)
+          .getCollection(AuditDb.IngestionCollectionName)
           .insertOne(
             Document(
               "batchId" -> -1L,
@@ -200,7 +196,7 @@ object Ingest extends LazyLogging:
           .toFuture(),
         5.seconds,
       )
-    catch case NonFatal(e) => logger.error("Could not persist metrics", e)
+    catch case NonFatal(e) => logger.error("Could not persist audit", e)
     RunSummary(-1L, state.counterReceived.get(), state.counterInserted.get(), state.terminatedBy)
 
   private def cleanUpMqtt(mqtt: MqttSubscriber): Unit =

@@ -5,7 +5,7 @@ import com.dimafeng.testcontainers.lifecycle.and
 import com.dimafeng.testcontainers.munit.TestContainersForEach
 import com.typesafe.config.ConfigFactory
 import dev.eldritchstalker.pipeline.bronze.Ingest
-import dev.eldritchstalker.pipeline.domain.CauseOfDemise
+import dev.eldritchstalker.pipeline.domain.{ AuditDb, BronzeDb, CauseOfDemise }
 import dev.eldritchstalker.pipeline.domain.CauseOfDemise.{
   CouldNotInsert,
   IdleExceeded,
@@ -62,7 +62,7 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
             assertEquals(result.countMsgsReceived, 50L)
             assertEquals(result.countMsgsInserted, 50L)
         withRaw(mongo)(raw => assertEquals(await(raw.countDocuments().toFuture()), 50L))
-        checkMetrics(mongo, 50L, 50L, IdleExceeded)
+        checkAudit(mongo, 50L, 50L, IdleExceeded)
 
   test("Ingest - payload with special characters - UTF-8 payload is stored verbatim, and metadata is correct"):
     withContainers:
@@ -111,11 +111,11 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
         Ingest.run() match
           case Left(trouble)  => fail(s"Expected success, got $trouble")
           case Right(summary) => assertEquals(summary.causeOfDemise, TotalDurationExceeded)
-        withMetrics(mongo)(metrics =>
-          val doc = await(metrics.find().first().toFuture())
+        withAudit(mongo)(audit =>
+          val doc = await(audit.find().first().toFuture())
           doc.get("termination").map(_.asString().getValue) match
             case Some(str) => assertEquals(str, TotalDurationExceeded.label)
-            case None      => fail("Expected termination field in metrics"),
+            case None      => fail("Expected termination field in audit"),
         )
 
   test("Ingest - mongo exception on insert - success result with mismatched received/inserted counts"):
@@ -132,7 +132,7 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
               assertEquals(summary.countMsgsReceived, 1L)
               assertEquals(summary.countMsgsInserted, 0L)
           withRaw(mongo)(raw => assertEquals(await(raw.countDocuments().toFuture()), 1L))
-          checkMetrics(
+          checkAudit(
             mongo,
             1L,
             0L,
@@ -159,7 +159,7 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
             case Left(t)        => fail(s"Expected success, got $t")
             case Right(summary) => assertEquals(summary.countMsgsInserted, 1L)
         withRaw(mongo)(raw => assertEquals(await(raw.countDocuments().toFuture()), 1L))
-        withMetrics(mongo)(metrics => assertEquals(await(metrics.countDocuments().toFuture()), 2L))
+        withAudit(mongo)(audit => assertEquals(await(audit.countDocuments().toFuture()), 2L))
 
   test("Ingest - mosquitto is killed mid-run - success result with mqtt reason"):
     withContainers:
@@ -173,7 +173,7 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
           case Left(t)        => fail(s"Expected success, got $t")
           case Right(summary) => assert(summary.causeOfDemise.isInstanceOf[LostMqttConn], clue(summary))
         await(killer)
-        checkMetrics(mongo, 0L, 0L, LostMqttConn(RuntimeException("Connection lost")))
+        checkAudit(mongo, 0L, 0L, LostMqttConn(RuntimeException("Connection lost")))
 
   test("Ingest - mongo is killed mid-run - success result with mongo reason"):
     withContainers:
@@ -236,31 +236,31 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
 
   private def withRaw[A](mongo: MongoDBContainer)(body: MongoCollection[Document] => A): A =
     val client = MongoClient(mongo.replicaSetUrl)
-    try body(client.getDatabase("bronze").getCollection("raw_messages"))
+    try body(client.getDatabase(BronzeDb.Name).getCollection(BronzeDb.RawCollectionName))
     finally client.close()
 
-  private def withMetrics[A](mongo: MongoDBContainer)(body: MongoCollection[Document] => A): A =
+  private def withAudit[A](mongo: MongoDBContainer)(body: MongoCollection[Document] => A): A =
     val client = MongoClient(mongo.replicaSetUrl)
-    try body(client.getDatabase("bronze").getCollection("ingestion_metrics"))
+    try body(client.getDatabase(AuditDb.Name).getCollection(AuditDb.IngestionCollectionName))
     finally client.close()
 
-  private def checkMetrics(mongo: MongoDBContainer, received: Long, inserted: Long, cause: CauseOfDemise): Unit =
-    withMetrics(mongo)(metrics => assertEquals(await(metrics.countDocuments().toFuture()), 1L))
-    withMetrics(mongo)(metrics =>
-      val doc = await(metrics.find().first().toFuture())
+  private def checkAudit(mongo: MongoDBContainer, received: Long, inserted: Long, cause: CauseOfDemise): Unit =
+    withAudit(mongo)(audit => assertEquals(await(audit.countDocuments().toFuture()), 1L))
+    withAudit(mongo)(audit =>
+      val doc = await(audit.find().first().toFuture())
       doc.get("received").map(_.asInt64().getValue) match
         case Some(num) => assertEquals(num, received)
-        case None      => fail("Expected received field in metrics")
+        case None      => fail("Expected received field in audit")
 
       doc.get("inserted").map(_.asInt64().getValue) match
         case Some(num) => assertEquals(num, inserted)
-        case None      => fail("Expected inserted field in metrics")
+        case None      => fail("Expected inserted field in audit")
 
       doc.get("termination").map(_.asString().getValue) match
         case Some(str) => assertEquals(str, cause.label)
-        case None      => fail("Expected termination field in metrics")
+        case None      => fail("Expected termination field in audit")
 
       doc.get("cause").map(_.asString().getValue) match
         case Some(str) => assertEquals(str, cause.causeMessage)
-        case None      => fail("Expected cause field in metrics"),
+        case None      => fail("Expected cause field in audit"),
     )

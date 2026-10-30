@@ -10,6 +10,7 @@ const layers = [
   { db: 'bronze', role: 'bronze_append',  actions: ['find', 'insert'] },
   { db: 'dlq',    role: 'dlq_append',     actions: ['find', 'insert'] },
   { db: 'gold',   role: 'gold_readwrite', actions: ['find', 'insert', 'update', 'remove'] },
+  { db: 'audit',  role: 'audit_append',   actions: ['find', 'insert'] },
 ];
 
 layers.forEach(({ db: name, role, actions }) => {
