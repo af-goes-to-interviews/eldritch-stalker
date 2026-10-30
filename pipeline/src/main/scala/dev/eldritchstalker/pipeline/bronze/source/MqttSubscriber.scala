@@ -2,7 +2,6 @@ package dev.eldritchstalker.pipeline.bronze.source
 
 import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.pipeline.config.Mqtt
-import org.eclipse.paho.client.mqttv3.IMqttMessageListener
 import org.eclipse.paho.client.mqttv3.MqttCallback
 import org.eclipse.paho.client.mqttv3.MqttClient
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions
@@ -30,9 +29,6 @@ class MqttSubscriber(config: Mqtt) extends LazyLogging:
 
   def subscribe(topic: String): Unit = client.subscribe(topic)
 
-  def subscribe(topic: String, listener: IMqttMessageListener): Unit =
-    client.subscribe(topic, listener)
-
   def disconnect(): Unit =
     if client.isConnected then client.disconnect()
     client.close()
@@ -46,7 +42,7 @@ class MqttSubscriber(config: Mqtt) extends LazyLogging:
     options.setHttpsHostnameVerificationEnabled(true)
     options.setUserName(config.auth.username)
     options.setPassword(config.auth.password.toCharArray)
-    options.setSocketFactory(socketFactory)
+    if config.serverUri.startsWith("ssl:") then options.setSocketFactory(socketFactory)
 
     options
 

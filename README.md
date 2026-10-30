@@ -45,6 +45,9 @@ sudo chmod 600 certs/server.key
 
 sudo chown -R 1883:1883 ./mosquitto_data
 
+! have the pipeline subscribe, so the first batch of messages won't get lost - something like this: 
+docker exec mosquitto mosquitto_sub -d --cafile mosquitto/certs/ca.crt -h localhost -p 8883  -u pipeline -P ${mqtt pswd} -i eldritch-stalker -c -q 1 -t "sensors/#" -v -W 2
+
 check the postgres schemas and users are created? \dn+, \du
 
 

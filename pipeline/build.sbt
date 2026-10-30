@@ -6,6 +6,8 @@ lazy val root = (project in file("."))
     semanticdbEnabled := true,
     scalacOptions += "-Wunused:imports",
     run / fork := true,
+    Test / fork := true,
+    Test / parallelExecution := false,
     libraryDependencies ++= Seq(
       "com.github.pureconfig" %% "pureconfig-core" % "0.17.11",
       "org.eclipse.paho" % "org.eclipse.paho.client.mqttv3" % "1.2.5",
@@ -18,5 +20,8 @@ lazy val root = (project in file("."))
 
       "org.scalameta" %% "munit" % "1.3.6" % Test,
       "org.scalacheck" %% "scalacheck" % "1.20.0" % Test,
+      "com.dimafeng" %% "testcontainers-scala-munit" % "0.44.1" % Test,
+      "com.dimafeng" %% "testcontainers-scala-mongodb" % "0.44.1" % Test,
+      "org.testcontainers" % "testcontainers" % "2.0.5" % Test
     ),
   )
