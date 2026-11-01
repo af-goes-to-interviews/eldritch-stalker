@@ -37,6 +37,7 @@ services:
     volumes: 
       - ./pipeline/target/scala-3.3.8/eldritch-stalker.jar:/opt/app/job.jar:ro
     mem_limit: 3g
+    env_file: .env
     entrypoint:  
       - /opt/spark/bin/spark-submit
       - --master 
