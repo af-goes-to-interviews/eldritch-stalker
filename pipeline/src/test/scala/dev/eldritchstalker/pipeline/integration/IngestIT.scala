@@ -1,27 +1,32 @@
 package dev.eldritchstalker.pipeline.integration
 
-import com.dimafeng.testcontainers.{ GenericContainer, MongoDBContainer }
+import com.dimafeng.testcontainers.GenericContainer
+import com.dimafeng.testcontainers.MongoDBContainer
 import com.dimafeng.testcontainers.lifecycle.and
 import com.dimafeng.testcontainers.munit.TestContainersForEach
 import com.typesafe.config.ConfigFactory
 import dev.eldritchstalker.pipeline.bronze.Ingest
-import dev.eldritchstalker.pipeline.domain.{ AuditDb, BronzeDb, CauseOfDemise }
-import dev.eldritchstalker.pipeline.domain.CauseOfDemise.{
-  CouldNotInsert,
-  IdleExceeded,
-  LostMqttConn,
-  TotalDurationExceeded,
-}
-import org.eclipse.paho.client.mqttv3.{ MqttClient, MqttConnectOptions, MqttMessage }
+import dev.eldritchstalker.pipeline.domain.AuditDb
+import dev.eldritchstalker.pipeline.domain.BronzeDb
+import dev.eldritchstalker.pipeline.domain.CauseOfDemise
+import dev.eldritchstalker.pipeline.domain.CauseOfDemise.CouldNotInsert
+import dev.eldritchstalker.pipeline.domain.CauseOfDemise.IdleExceeded
+import dev.eldritchstalker.pipeline.domain.CauseOfDemise.LostMqttConn
+import dev.eldritchstalker.pipeline.domain.CauseOfDemise.TotalDurationExceeded
+import org.eclipse.paho.client.mqttv3.MqttClient
+import org.eclipse.paho.client.mqttv3.MqttConnectOptions
+import org.eclipse.paho.client.mqttv3.MqttMessage
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
 import org.mongodb.scala.*
-import org.mongodb.scala.model.{ IndexOptions, Indexes }
+import org.mongodb.scala.model.Filters
+import org.mongodb.scala.model.IndexOptions
+import org.mongodb.scala.model.Indexes
 import org.testcontainers.containers.wait.strategy.Wait
 import org.testcontainers.utility.DockerImageName
-import org.mongodb.scala.model.Filters
 
+import scala.concurrent.Await
 import scala.concurrent.ExecutionContext.Implicits.global
-import scala.concurrent.{ Await, Future }
+import scala.concurrent.Future
 import scala.concurrent.duration.*
 
 class IngestIT extends munit.FunSuite with TestContainersForEach:

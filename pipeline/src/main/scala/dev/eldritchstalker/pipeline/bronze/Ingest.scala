@@ -3,11 +3,15 @@ package dev.eldritchstalker.pipeline.bronze
 import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.pipeline.bronze.source.MqttSubscriber
 import dev.eldritchstalker.pipeline.config.IngestionConfig
-import dev.eldritchstalker.pipeline.domain.{AuditDb, BronzeDb, CauseOfDemise, IngestionTrouble, RunSummary}
+import dev.eldritchstalker.pipeline.domain.AuditDb
+import dev.eldritchstalker.pipeline.domain.BronzeDb
+import dev.eldritchstalker.pipeline.domain.CauseOfDemise
 import dev.eldritchstalker.pipeline.domain.CauseOfDemise.CouldNotInsert
 import dev.eldritchstalker.pipeline.domain.CauseOfDemise.IdleExceeded
 import dev.eldritchstalker.pipeline.domain.CauseOfDemise.LostMqttConn
 import dev.eldritchstalker.pipeline.domain.CauseOfDemise.TotalDurationExceeded
+import dev.eldritchstalker.pipeline.domain.IngestionTrouble
+import dev.eldritchstalker.pipeline.domain.RunSummary
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
 import org.eclipse.paho.client.mqttv3.MqttCallback
 import org.eclipse.paho.client.mqttv3.MqttMessage
@@ -41,7 +45,7 @@ object Ingest extends LazyLogging:
     def isTerminated: Boolean = termination.isCompleted
     def terminatedBy: CauseOfDemise = termination.future.value.flatMap(_.toOption).getOrElse(IdleExceeded)
 
-  private val AllSensors = "sensors/#" 
+  private val AllSensors = "sensors/#"
 
   def run(): Either[IngestionTrouble, RunSummary] =
     val state = State()
@@ -102,9 +106,9 @@ object Ingest extends LazyLogging:
               .getCollection(BronzeDb.RawCollectionName)
               .insertOne(
                 Document(
-                  "batchId" -> BsonInt64(-1L),
+                  "batch_id" -> BsonInt64(-1L),
                   "topic" -> topic,
-                  "receivedAt" -> Instant.now().toEpochMilli,
+                  "received_at" -> Instant.now().toEpochMilli,
                   "payload" -> String(message.getPayload, UTF_8),
                 ),
               )

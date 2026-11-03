@@ -7,7 +7,7 @@ const need = name => {
 const admin = db.getSiblingDB('admin');
 
 const layers = [
-  { db: 'bronze', role: 'bronze_append',  actions: ['find', 'insert'] },
+  { db: 'bronze', role: 'bronze_append',  actions: ['find', 'insert', 'collStats'] },
   { db: 'dlq',    role: 'dlq_append',     actions: ['find', 'insert'] },
   { db: 'gold',   role: 'gold_readwrite', actions: ['find', 'insert', 'update', 'remove'] },
   { db: 'audit',  role: 'audit_append',   actions: ['find', 'insert'] },

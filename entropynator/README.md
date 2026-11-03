@@ -55,7 +55,7 @@ pipeline @silver level:
 1) schema_version
 2) device_id
 3) seq
-4) ts
+4) ts 
 5) measurement
 
 ! order of validation:
@@ -66,6 +66,22 @@ seq
 ts
 measurement
 seq conflict
+
+! general order:
+malformed payload
+missing field
+null value
+wrong data type
+
+
+|field | data types | missing | null | wrong type|
+|---|---|---|---|---|
+|schema_version|int|SCHEMA_VERSION_MISSING|SCHEMA_VERSION_NOT_SET|SCHEMA_VERSION_WRONG_TYPE|
+|seq|long|SEQ_MISSING|SEQ_NOT_SET|SEQ_WRONG_TYPE|
+|device_id|str|DEVICE_ID_MISSING|DEVICE_ID_NOT_SET|DEVICE_ID_WRONG_TYPE|
+|ts| str or long|TS_MISSING|TS_NOT_SET|TS_WRONG_TYPE|
+|measurement|float|MEASUREMENT_MISSING|MEASUREMENT_NOT_SET|MEASUREMENT_WRONG_TYPE|
+
 
 ! store rejection reason @dlq
 Rejection reasons:

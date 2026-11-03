@@ -275,6 +275,9 @@ object MessageFactory:
     js.obj(field) = ujson.Str("potato")
     ujson.write(js).getBytes(UTF_8)
 
+  // TODO: missing: ts wrong type
+  // TODO: missing for all: null value => NOT_SET rejection code
+  // TODO: missing for all: empty/blank value => NOT_SET rejection code
   private def toJsonWithNumField(msg: MessageDto, field: String): Array[Byte] =
     val js = writeJs(msg)
     js.obj(field) = ujson.Num(5)
