@@ -82,7 +82,7 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
           assertEquals(doc.get("payload").map(_.asString().getValue), Some(sent))
           assert(doc.get("topic").map(_.asString().getValue).contains("sensors/1"))
           assert(
-            doc.get("batchId").map(_.asInt64().getValue).contains(-1L),
+            doc.get("batch_id").map(_.asInt64().getValue).contains(-1L),
           ) // TODO update this when you get the ID from Airflow
 
   test("Ingest - config with mistyped mongodb connect str - failure"):
@@ -162,9 +162,9 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
           await(raw.deleteMany(Filters.empty()).toFuture())
           Ingest.run() match
             case Left(t)        => fail(s"Expected success, got $t")
-            case Right(summary) => assertEquals(summary.countMsgsInserted, 1L)
-        withRaw(mongo)(raw => assertEquals(await(raw.countDocuments().toFuture()), 1L))
-        withAudit(mongo)(audit => assertEquals(await(audit.countDocuments().toFuture()), 2L))
+            case Right(summary) => assertEquals(summary.countMsgsInserted, 1L, "summary")
+        withRaw(mongo)(raw => assertEquals(await(raw.countDocuments().toFuture()), 1L, "inserted msgs"))
+        withAudit(mongo)(audit => assertEquals(await(audit.countDocuments().toFuture()), 2L, "audit"))
 
   test("Ingest - mosquitto is killed mid-run - success result with mqtt reason"):
     withContainers:
@@ -223,7 +223,7 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
 
   private def createSession(mosquitto: GenericContainer): Unit =
     val c =
-      MqttClient(s"tcp://${mosquitto.host}:${mosquitto.mappedPort(1883)}", "eldtrich-stalker", MemoryPersistence())
+      MqttClient(s"tcp://${mosquitto.host}:${mosquitto.mappedPort(1883)}", "eldritch-stalker", MemoryPersistence())
     val o = MqttConnectOptions()
     o.setCleanSession(false)
 

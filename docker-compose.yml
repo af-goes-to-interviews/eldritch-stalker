@@ -48,8 +48,25 @@ services:
       - dev.eldritchstalker.pipeline.EldritchStalker
       - /opt/app/job.jar
     command: []
+  spark-shell:
+    image: apache/spark:4.1.4
+    profiles: ["spark"]
+    mem_limit: 3g
+    stdin_open: true
+    tty: true
+    env_file: .env
+    environment:
+      HOME: /tmp
+      JAVA_TOOL_OPTIONS: -Duser.home=/tmp
+    entrypoint:
+      - /opt/spark/bin/spark-shell
+    command:
+      - --master
+      - local[*]
+      - --driver-memory
+      - 2g
 
 volumes:
   mosquitto_data:
   postgres_data:
-  mongo_data:  
+  mongo_data:   

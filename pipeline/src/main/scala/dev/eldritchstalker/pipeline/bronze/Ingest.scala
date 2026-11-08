@@ -190,7 +190,7 @@ object Ingest extends LazyLogging:
           .getCollection(AuditDb.IngestionCollectionName)
           .insertOne(
             Document(
-              "batchId" -> -1L,
+              "batch_id" -> -1L,
               "received" -> state.counterReceived.get(),
               "inserted" -> state.counterInserted.get(),
               "termination" -> state.terminatedBy.label,

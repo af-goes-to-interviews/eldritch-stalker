@@ -1,0 +1,24 @@
+package dev.eldritchstalker.pipeline.domain
+
+import org.apache.spark.sql.types.{ FloatType, IntegerType, LongType, StringType, StructField, StructType }
+
+object JsonSchemas:
+
+  val msgSchema = StructType(
+    Seq(
+      StructField("batch_id", LongType, nullable = false),
+      StructField("topic", StringType, nullable = false),
+      StructField("received_at", LongType, nullable = false),
+      StructField("payload", StringType, nullable = true),
+    ),
+  )
+
+  val payloadSchema = StructType(
+    Seq(
+      StructField("schema_version", IntegerType, nullable = false),
+      StructField("device_id", StringType, nullable = false),
+      StructField("seq", LongType, nullable = false),
+      StructField("ts", StringType, nullable = false),
+      StructField("measurement", FloatType, nullable = false),
+    ),
+  )

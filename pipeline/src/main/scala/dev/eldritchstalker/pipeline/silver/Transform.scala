@@ -2,14 +2,8 @@ package dev.eldritchstalker.pipeline.silver
 
 import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.pipeline.config.TransformationConfig
-import dev.eldritchstalker.pipeline.domain.BronzeDb
+import dev.eldritchstalker.pipeline.domain.{BronzeDb, JsonSchemas}
 import org.apache.spark.sql.SparkSession
-import org.apache.spark.sql.types.FloatType
-import org.apache.spark.sql.types.IntegerType
-import org.apache.spark.sql.types.LongType
-import org.apache.spark.sql.types.StringType
-import org.apache.spark.sql.types.StructField
-import org.apache.spark.sql.types.StructType
 import pureconfig.ConfigSource
 
 import scala.util.Using
@@ -26,26 +20,13 @@ object Transform extends LazyLogging:
         .option("connection.uri", cfg.mongo.connectionStr)
         .option("database", BronzeDb.Name)
         .option("collection", BronzeDb.RawCollectionName)
-        .option("aggregation.pipeline", """{"$match": {"batchId": -1}}""") // TODO: replace -1 with batchId from Airflow
+        .option("aggregation.pipeline", """{"$match": {"batch_id": -1}}""") // TODO: replace -1 with batchId from Airflow
+        .schema(JsonSchemas.msgSchema)
         .load()
 
-      println(s"GOT THIS MANY ROWS! ${raw.count()}")
+      val (valid, invalid) = PayloadClassifier.run(raw)
 
-  private val msgSchema = StructType(
-    Seq(
-      StructField("batch_id", LongType, nullable = false),
-      StructField("topic", StringType, nullable = false),
-      StructField("received_at", LongType, nullable = false),
-      StructField("payload", StringType, nullable = false),
-    ),
-  )
+      println(s"DID STUFF")
 
-  private val payloadSchema = StructType(
-    Seq(
-      StructField("schema_version", IntegerType, nullable = false),
-      StructField("device_id", StringType, nullable = false),
-      StructField("seq", LongType, nullable = false),
-      StructField("ts", StringType, nullable = false),
-      StructField("measurement", FloatType, nullable = false),
-    ),
-  )
+
+

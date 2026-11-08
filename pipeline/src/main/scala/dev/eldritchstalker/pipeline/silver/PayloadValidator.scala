@@ -32,6 +32,8 @@ object PayloadValidator extends LazyLogging:
     (n: JsonNode) => n.isIntegralNumber && n.canConvertToInt,
   )
 
+  // TODO: keep this for structural integrity, have a new one for domain integrity - think of better names!
+
   private val structuralChecks = Map(
     1 -> List(
       FieldSpec(
