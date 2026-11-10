@@ -1,3 +1,3 @@
-package dev.eldritchstalker.entropynator.config
+package dev.eldritchstalker.devicerino
 
 class FleetRegistryException(message: String) extends RuntimeException(message)

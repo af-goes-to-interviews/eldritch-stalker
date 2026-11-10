@@ -1,22 +1,16 @@
 package dev.eldritchstalker.entropynator.mqtt
-
-import dev.eldritchstalker.entropynator.domain.DeviceType.ElectromagneticField
-import dev.eldritchstalker.entropynator.domain.DeviceType.GeigerCounter
-import dev.eldritchstalker.entropynator.domain.DeviceType.Ion
-import dev.eldritchstalker.entropynator.domain.DeviceType.Sound
-import dev.eldritchstalker.entropynator.domain.DeviceType.Temperature
+ 
+import dev.eldritchstalker.devicerino.domain.DeviceType.*
+import dev.eldritchstalker.devicerino.domain.{ Device, DeviceId, DeviceType }
 import dev.eldritchstalker.entropynator.domain.Outcome.Rejected
-import dev.eldritchstalker.entropynator.domain.{ Device, DeviceId, DeviceType, Outcome, RejectionReason }
+import dev.eldritchstalker.entropynator.domain.{ Outcome, RejectionReason }
 import upickle.default.*
 import upickle.write
 
 import java.nio.charset.StandardCharsets.UTF_8
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.time.{ Instant, LocalDateTime, ZoneId, ZonedDateTime }
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import scala.util.Random

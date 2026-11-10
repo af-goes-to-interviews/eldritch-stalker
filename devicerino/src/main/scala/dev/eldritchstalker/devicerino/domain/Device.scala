@@ -1,4 +1,4 @@
-package dev.eldritchstalker.entropynator.domain
+package dev.eldritchstalker.devicerino.domain
 
 import java.time.ZoneId
 

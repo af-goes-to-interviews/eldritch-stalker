@@ -1,16 +1,29 @@
 package dev.eldritchstalker.pipeline.silver
 
 import com.typesafe.scalalogging.LazyLogging
+import dev.eldritchstalker.devicerino.FleetRegistryOps
+import dev.eldritchstalker.devicerino.domain.DeviceType.Sound
 import dev.eldritchstalker.pipeline.config.TransformationConfig
 import dev.eldritchstalker.pipeline.domain.{BronzeDb, JsonSchemas}
 import org.apache.spark.sql.SparkSession
 import pureconfig.ConfigSource
 
+import java.nio.file.Path
+import scala.io.Source
 import scala.util.Using
 
 object Transform extends LazyLogging:
 
   def run(): Unit =
+
+    val fleetConfigFilePath = "/opt/app/iot-devices-fleet.json"
+
+    println(s"---> GOT FLEET CONFIG FILE PATH $fleetConfigFilePath")
+    FleetRegistryOps.load(Path.of(fleetConfigFilePath)) match
+      case Left(problem) => println(s"PROBLEM AT FLEET CONFIG ${problem.getMessage}")
+      case Right(devices) => println(s"LOADED FLEET: ${devices.findByType(Sound)}")
+
+
     val cfg = ConfigSource.default.loadOrThrow[TransformationConfig]
     logger.info(s"Loaded configuration $cfg")
 

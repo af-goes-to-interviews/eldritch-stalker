@@ -1,12 +1,16 @@
 package dev.eldritchstalker.entropynator
 
 import com.typesafe.scalalogging.LazyLogging
-import dev.eldritchstalker.entropynator.config.FleetRegistry
-import dev.eldritchstalker.entropynator.domain.{ Device, DeviceType }
+import dev.eldritchstalker.devicerino
+import dev.eldritchstalker.devicerino.FleetRegistryOps
+import dev.eldritchstalker.devicerino.FleetRegistryOps.FleetRegistry
+import dev.eldritchstalker.devicerino.domain.Device
+import dev.eldritchstalker.devicerino.domain.DeviceType
 import dev.eldritchstalker.entropynator.mqtt.{ MessageFactory, Publisher }
 import dev.eldritchstalker.entropynator.summary.SummaryWriter
 import org.eclipse.paho.client.mqttv3.MqttException
 
+import java.nio.file.{ Files, Path }
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import scala.util.Try
@@ -18,25 +22,28 @@ object Entropynator extends LazyLogging:
   def main(): Unit =
     Runtime.getRuntime.addShutdownHook(new Thread(() => shutdown(), "entropynator-shutdown"))
 
-    FleetRegistry.fleet match
+    FleetRegistryOps.load(fleetRegistryPath) match
       case Left(problem)  => logger.error(s"Unexpected problem: ", problem)
       case Right(devices) =>
         logger.info("Starting the publisher and the scheduler")
         start(devices)
         logger.info("Publisher and scheduler started")
 
-  private def start(devices: Map[DeviceType, List[Device]]): Unit =
+  private def start(devices: FleetRegistry): Unit =
     logger.info(s"Using chaos gauge: ${MessageFactory.chaosGauge}")
 
     Publisher.connect()
 
     DeviceType.values.foreach: deviceType =>
-      scheduler.scheduleAtFixedRate(
-        () => publishMessages(devices(deviceType), deviceType),
-        deviceType.ordinal * 3,
-        deviceType.publishInterval.length,
-        TimeUnit.SECONDS,
-      )
+      devices.findByType(deviceType) match
+        case Some(d) =>
+          scheduler.scheduleAtFixedRate(
+            () => publishMessages(d),
+            deviceType.ordinal * 3,
+            deviceType.publishInterval.length,
+            TimeUnit.SECONDS,
+          )
+        case None => logger.warn(s"You've got no $deviceType devices configured!")
 
   private def shutdown(): Unit =
     logger.info("Shutting down Entropynator")
@@ -63,7 +70,7 @@ object Entropynator extends LazyLogging:
 
     logger.info("Shutdown preparation completed")
 
-  private def publishMessages(devices: List[Device], deviceType: DeviceType): Unit =
+  private def publishMessages(devices: List[Device]): Unit =
     devices.foreach: device =>
       Try {
         val (msg, s) = MessageFactory.getFor(device)
@@ -76,3 +83,13 @@ object Entropynator extends LazyLogging:
             problem,
           )
         case _ => ()
+
+  private val fleetRegistryPath: Path =
+    val property = "entropynator.fleet.registry"
+
+    sys.props.get(property) match
+      case Some(p) =>
+        val path = Path.of(p)
+        if Files.isReadable(path) then path
+        else sys.error(s"$property system property $path is unreadable")
+      case None => sys.error(property + " system property missing")

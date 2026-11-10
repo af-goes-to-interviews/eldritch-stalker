@@ -51,13 +51,15 @@ docker exec mosquitto mosquitto_sub -d --cafile mosquitto/certs/ca.crt -h localh
 check the postgres schemas and users are created? \dn+, \du
 
 
-
+devicerino: sbt publishLocal
+entropynator and pipeline: sbt assembly
 
 _2_ docs
 - [ ] data reliability: qos 1, persistent sessions
 - [ ] iot-devices-fleet.json - used by both entropynator & pipeline --> add/rm device means restart entropynator & pipeline; there's no "hot-reload"; moving a device is forbidden; log a file hash at the beginning, so the clerk can check entropynator and pipeline use the same version 
 - [ ] assumption: devices are stationary and never relocated 
 - [ ] limitations: mosquitto config max_queued_messages = 1000 - the subscribers connect every 3 minutes, but if the number of devices gets very very big and the 3 minutes becomes something larger, that number should also be incresead (super-ok for now), or use a queue (e.g. Kafka)
+- [ ] limitations: add/remove/update device configuration not supported - sha-256 will be logged in both entropynator and pipeline/transform, but there's no automatic detection
 
 
 - security: 

@@ -36,6 +36,7 @@ services:
     profiles: ["spark"]
     volumes: 
       - ./pipeline/target/scala-3.3.8/eldritch-stalker.jar:/opt/app/job.jar:ro
+      - ./config/iot-devices-fleet.json:/opt/app/iot-devices-fleet.json:ro
     mem_limit: 3g
     env_file: .env
     entrypoint:  
