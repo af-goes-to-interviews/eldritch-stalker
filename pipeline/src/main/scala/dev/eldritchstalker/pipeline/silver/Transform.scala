@@ -1,45 +1,49 @@
 package dev.eldritchstalker.pipeline.silver
 
+import scala.jdk.CollectionConverters.*
 import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.devicerino.FleetRegistryOps
-import dev.eldritchstalker.devicerino.domain.DeviceType.Sound
 import dev.eldritchstalker.pipeline.config.TransformationConfig
-import dev.eldritchstalker.pipeline.domain.{BronzeDb, JsonSchemas}
-import org.apache.spark.sql.SparkSession
+import dev.eldritchstalker.pipeline.domain.{ BronzeDb, JsonSchemas, TransformationTrouble }
+import org.apache.spark.sql.{ Row, SparkSession }
 import pureconfig.ConfigSource
 
 import java.nio.file.Path
-import scala.io.Source
 import scala.util.Using
 
 object Transform extends LazyLogging:
 
-  def run(): Unit =
+  private val FleetRegistryFileLoc = "/opt/app/iot-devices-fleet.json"
 
-    val fleetConfigFilePath = "/opt/app/iot-devices-fleet.json"
+  def run(): Either[TransformationTrouble, Unit] =
+    FleetRegistryOps.load(Path.of(FleetRegistryFileLoc)) match
+      case Left(problem)     => Left(TransformationTrouble(problem.message))
+      case Right(devicesCfg) =>
+        val cfg = ConfigSource.default.loadOrThrow[TransformationConfig]
+        logger.info(s"Loaded configuration $cfg")
 
-    println(s"---> GOT FLEET CONFIG FILE PATH $fleetConfigFilePath")
-    FleetRegistryOps.load(Path.of(fleetConfigFilePath)) match
-      case Left(problem) => println(s"PROBLEM AT FLEET CONFIG ${problem.getMessage}")
-      case Right(devices) => println(s"LOADED FLEET: ${devices.findByType(Sound)}")
+        Using.resource(SparkSession.builder().appName("eldritch-stalker-transformer").getOrCreate()): spark =>
+          val raw = spark.read
+            .format("mongodb")
+            .option("connection.uri", cfg.mongo.connectionStr)
+            .option("database", BronzeDb.Name)
+            .option("collection", BronzeDb.RawCollectionName)
+            .option(
+              "aggregation.pipeline",
+              """{"$match": {"batch_id": -1}}""",
+            ) // TODO: replace -1 with batchId from Airflow
+            .schema(JsonSchemas.msgSchema)
+            .load()
 
+          val (validStructure, invalidStructure) = PayloadStructureValidator.run(raw)
+          val deduplicated = Deduplicator.run(validStructure)
+          val (valid, invalid) = PayloadDomainValidator.run(
+            spark.createDataFrame(devicesCfg.toRows.map(Row.fromTuple).asJava, JsonSchemas.deviceCfgSchema),
+            deduplicated,
+          )
 
-    val cfg = ConfigSource.default.loadOrThrow[TransformationConfig]
-    logger.info(s"Loaded configuration $cfg")
+          println(s"DID STUFF")
 
-    Using.resource(SparkSession.builder().appName("eldritch-stalker-transformer").getOrCreate()): spark =>
-      val raw = spark.read
-        .format("mongodb")
-        .option("connection.uri", cfg.mongo.connectionStr)
-        .option("database", BronzeDb.Name)
-        .option("collection", BronzeDb.RawCollectionName)
-        .option("aggregation.pipeline", """{"$match": {"batch_id": -1}}""") // TODO: replace -1 with batchId from Airflow
-        .schema(JsonSchemas.msgSchema)
-        .load()
-
-      val (valid, invalid) = PayloadClassifier.run(raw)
-
-      println(s"DID STUFF")
-
-
-
+          // raw.count(): how many were loaded
+          // structural integrity fails: invalidStructure.count()
+          Right(())

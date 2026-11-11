@@ -1,6 +1,6 @@
 package dev.eldritchstalker.pipeline.domain
 
-import org.apache.spark.sql.types.{ FloatType, IntegerType, LongType, StringType, StructField, StructType }
+import org.apache.spark.sql.types.{ DoubleType, FloatType, IntegerType, LongType, StringType, StructField, StructType }
 
 object JsonSchemas:
 
@@ -20,5 +20,15 @@ object JsonSchemas:
       StructField("seq", LongType, nullable = false),
       StructField("ts", StringType, nullable = false),
       StructField("measurement", FloatType, nullable = false),
+    ),
+  )
+
+  val deviceCfgSchema = StructType(
+    Seq(
+      StructField("device_type", StringType),
+      StructField("id", StringType),
+      StructField("latitude", DoubleType),
+      StructField("longitude", DoubleType),
+      StructField("tz", StringType),
     ),
   )

@@ -16,10 +16,19 @@ object FleetRegistryOps extends LazyLogging:
   final case class FleetRegistry(devices: Map[DeviceType, List[Device]]):
     def findByType(dt: DeviceType): Option[List[Device]] =
       devices.get(dt)
+
     def findById(deviceId: String): Option[Device] =
       devices.values.flatten.find(d => d.id.value == deviceId)
 
-  def load(path: Path): Either[FleetRegistryException, FleetRegistry] =
+    def toRows: List[DeviceRow] =
+      devices.valuesIterator.flatten
+        .map(DeviceRow.from)
+        .toList
+
+    def all: List[Device] =
+      devices.values.flatten.toList
+
+  def load(path: Path): Either[FleetRegistryTrouble, FleetRegistry] =
     def sha256File(bytes: Array[Byte]): String =
       HexFormat
         .of()
@@ -28,7 +37,7 @@ object FleetRegistryOps extends LazyLogging:
     val bytes = Files.readAllBytes(path)
     val registryFile = String(bytes)
 
-    if registryFile.isBlank then Left(FleetRegistryException(s"Fleet registry file $path is empty"))
+    if registryFile.isBlank then Left(FleetRegistryTrouble(s"Fleet registry file $path is empty"))
     else
       logger.info(s"Loading IoT fleet registry from $path, with SHA-256 of ${sha256File(bytes)}")
 
@@ -47,9 +56,11 @@ object FleetRegistryOps extends LazyLogging:
           if problems.isEmpty then Right(FleetRegistry(validDevices.groupBy(_.dType)))
           else
             problems.foreach(p => logger.error(p.msg))
-            Left(FleetRegistryException(s"Found ${problems.size} validation problems in the fleet registry"))
+            Left(FleetRegistryTrouble(s"Found ${problems.size} validation problems in the fleet registry"))
 
-        case Left(exc) => Left(FleetRegistryException(s"Couldn't read the fleet registry: ${exc.getMessage}"))
+        case Left(exc) =>
+          logger.error("Couldn't read the fleet registry", exc)
+          Left(FleetRegistryTrouble(s"Couldn't read the fleet registry: ${exc.getMessage}"))
 
   private def toDevice(typeName: String, jsonDevice: DeviceDto): Either[String, Device] =
     for

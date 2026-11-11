@@ -62,10 +62,10 @@ pipeline @silver level:
 malformed payload
 schema version
 device ID
-seq
+seq 
 ts
 measurement
-seq conflict
+seq conflict - dropped
 
 ! general order:
 malformed payload

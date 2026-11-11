@@ -1,7 +1,6 @@
 package dev.eldritchstalker.pipeline.silver
 
 import dev.eldritchstalker.pipeline.silver.kit.BaseDfTestsSuite
-import org.apache.spark.sql.classic.ClassicConversions.castToImpl
 import org.apache.spark.sql.functions.col
 
 class DeduplicatorTestsSuite extends BaseDfTestsSuite:
@@ -13,7 +12,7 @@ class DeduplicatorTestsSuite extends BaseDfTestsSuite:
       """{"schema_version": 1, "device_id": "test", "seq": 2, "ts": 1, "measurement": 1}""",
       """{"schema_version": 1, "device_id": "test", "seq": 3, "ts": 1, "measurement": 1}""",
     )
-    val (valid, _) = PayloadClassifier.run(inputDf)
+    val (valid, _) = PayloadStructureValidator.run(inputDf)
     val result = Deduplicator.run(valid)
 
     assertEquals(result.count(), 3L, "size")
@@ -37,7 +36,7 @@ class DeduplicatorTestsSuite extends BaseDfTestsSuite:
       col("parsed.device_id") === "test" && col("parsed.seq") === seq &&
         col("parsed.measurement") === measurement
 
-    val (valid, _) = PayloadClassifier.run(
+    val (valid, _) = PayloadStructureValidator.run(
       toDfWithSameReceivedAt(
         """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 23}""",
         """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 52}""",
@@ -54,7 +53,7 @@ class DeduplicatorTestsSuite extends BaseDfTestsSuite:
     assertEquals(result.where(expectedCond(3L, 5f)).count(), 1L, "unique 3")
 
   test("Deduplicator - exact duplicates - just one is kept"):
-    val (valid, _) = PayloadClassifier.run(
+    val (valid, _) = PayloadStructureValidator.run(
       toDfWithSameReceivedAt(
         """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 1}""",
         """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 1}""",
@@ -72,7 +71,7 @@ class DeduplicatorTestsSuite extends BaseDfTestsSuite:
       col("parsed.device_id") === deviceId && col("parsed.seq") === seq &&
         col("parsed.measurement") === measurement
 
-    val (valid, _) = PayloadClassifier.run(
+    val (valid, _) = PayloadStructureValidator.run(
       toDfWithSameReceivedAt(
         """{"schema_version": 1, "device_id": "test1", "seq": 1, "ts": 1, "measurement": 123}""",
         """{"schema_version": 1, "device_id": "test1", "seq": 1, "ts": 1, "measurement": 52}""",

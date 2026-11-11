@@ -1,6 +1,6 @@
 package dev.eldritchstalker.pipeline.silver
 
-import org.apache.spark.sql.classic.DataFrame
+import org.apache.spark.sql.DataFrame
 import org.apache.spark.sql.expressions.Window
 import org.apache.spark.sql.functions.{col, row_number}
 

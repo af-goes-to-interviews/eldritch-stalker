@@ -2,7 +2,7 @@ package dev.eldritchstalker.pipeline.silver.kit
 
 import dev.eldritchstalker.pipeline.domain.JsonSchemas
 import munit.FunSuite
-import org.apache.spark.sql.{DataFrame, Row, SparkSession}
+import org.apache.spark.sql.{ DataFrame, Row, SparkSession }
 
 class BaseDfTestsSuite extends FunSuite:
 
@@ -15,6 +15,9 @@ class BaseDfTestsSuite extends FunSuite:
     .getOrCreate()
 
   override def afterAll(): Unit = spark.stop()
+
+  protected def toDevicesDf(json: String*): DataFrame =
+    spark.read.schema(JsonSchemas.deviceCfgSchema).json(spark.sparkContext.parallelize(json))
 
   protected def toDf(json: String*): DataFrame =
     def toRow(receivedAt: Long, json: String) = Row(-1L, "potato", receivedAt, json)

@@ -25,16 +25,14 @@ import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.WrongTypeSc
 import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.WrongTypeSequence
 import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.WrongTypeTimestamp
 
-object PayloadValidator extends LazyLogging:
+object PayloadStructureValidatorUdf extends LazyLogging:
   private val schemaVersionSpec = FieldSpec(
     "schema_version",
     RejectionReasonsBundle(MissingSchemaVersion, NotSetSchemaVersion, WrongTypeSchemaVersion),
     (n: JsonNode) => n.isIntegralNumber && n.canConvertToInt,
   )
 
-  // TODO: keep this for structural integrity, have a new one for domain integrity - think of better names!
-
-  private val structuralChecks = Map(
+  private val checks = Map(
     1 -> List(
       FieldSpec(
         "device_id",
@@ -58,7 +56,7 @@ object PayloadValidator extends LazyLogging:
       ),
     ),
   )
-  private val domainChecks = Map(1 -> List())
+  
   private val objectMapper = ObjectMapper().configure(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, true)
 
   private case class RejectionReasonsBundle(
@@ -82,7 +80,7 @@ object PayloadValidator extends LazyLogging:
           checkStructure(schemaVersionSpec, root) match
             case Some(rejectionReason) => Some(rejectionReason)
             case None                  =>
-              structuralChecks.get(root.get("schema_version").asInt()) match
+              checks.get(root.get("schema_version").asInt()) match
                 case None        => Some(UnsupportedSchemaVersion)
                 case Some(specs) => specs.iterator.flatMap(spec => checkStructure(spec, root)).nextOption()
       catch

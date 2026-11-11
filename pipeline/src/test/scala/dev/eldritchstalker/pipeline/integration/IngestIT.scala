@@ -5,14 +5,13 @@ import com.dimafeng.testcontainers.MongoDBContainer
 import com.dimafeng.testcontainers.lifecycle.and
 import com.dimafeng.testcontainers.munit.TestContainersForEach
 import com.typesafe.config.ConfigFactory
-import dev.eldritchstalker.pipeline.bronze.Ingest
+import dev.eldritchstalker.pipeline.bronze.{CauseOfDemise, Ingest}
 import dev.eldritchstalker.pipeline.domain.AuditDb
 import dev.eldritchstalker.pipeline.domain.BronzeDb
-import dev.eldritchstalker.pipeline.domain.CauseOfDemise
-import dev.eldritchstalker.pipeline.domain.CauseOfDemise.CouldNotInsert
-import dev.eldritchstalker.pipeline.domain.CauseOfDemise.IdleExceeded
-import dev.eldritchstalker.pipeline.domain.CauseOfDemise.LostMqttConn
-import dev.eldritchstalker.pipeline.domain.CauseOfDemise.TotalDurationExceeded
+import CauseOfDemise.CouldNotInsert
+import CauseOfDemise.IdleExceeded
+import CauseOfDemise.LostMqttConn
+import CauseOfDemise.TotalDurationExceeded
 import org.eclipse.paho.client.mqttv3.MqttClient
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions
 import org.eclipse.paho.client.mqttv3.MqttMessage

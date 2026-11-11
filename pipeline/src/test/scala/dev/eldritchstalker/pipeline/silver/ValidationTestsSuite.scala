@@ -2,8 +2,7 @@ package dev.eldritchstalker.pipeline.silver
 
 import munit.FunSuite
 import org.apache.spark.sql.SparkSession
-import org.apache.spark.sql.classic.ClassicConversions.castToImpl
-import org.apache.spark.sql.classic.DataFrame
+import org.apache.spark.sql.DataFrame
 
 class ValidationTestsSuite extends FunSuite:
 
@@ -19,7 +18,7 @@ class ValidationTestsSuite extends FunSuite:
 
   private def toDf(json: String*): DataFrame =
     import spark.implicits.*
-//    spark.read.schema(schema).json(spark.createDataset(Seq(json))(Encoders.STRING))
+
     spark.read.json(json.toDS())
 
   test("Valid raw message - marked valid"):

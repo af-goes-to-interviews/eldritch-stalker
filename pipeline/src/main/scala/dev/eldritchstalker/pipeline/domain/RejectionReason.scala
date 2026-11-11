@@ -31,7 +31,6 @@ enum RealityCheckRejectionReason extends RejectionReason:
   case UnsupportedSchemaVersion
 
 enum DomainRejectionReason extends RejectionReason:
-  case SequenceConflict
   case UnknownDeviceId
   case OutOfRangeSequence
   case UnparseableTimestamp
