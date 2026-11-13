@@ -1,14 +1,17 @@
 package dev.eldritchstalker.pipeline.silver
 
-import scala.jdk.CollectionConverters.*
 import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.devicerino.FleetRegistryOps
 import dev.eldritchstalker.pipeline.config.TransformationConfig
-import dev.eldritchstalker.pipeline.domain.{ BronzeDb, JsonSchemas, TransformationTrouble }
-import org.apache.spark.sql.{ Row, SparkSession }
+import dev.eldritchstalker.pipeline.domain.BronzeDb
+import dev.eldritchstalker.pipeline.domain.JsonSchemas
+import dev.eldritchstalker.pipeline.domain.TransformationTrouble
+import org.apache.spark.sql.Row
+import org.apache.spark.sql.SparkSession
 import pureconfig.ConfigSource
 
 import java.nio.file.Path
+import scala.jdk.CollectionConverters.*
 import scala.util.Using
 
 object Transform extends LazyLogging:
@@ -22,7 +25,13 @@ object Transform extends LazyLogging:
         val cfg = ConfigSource.default.loadOrThrow[TransformationConfig]
         logger.info(s"Loaded configuration $cfg")
 
-        Using.resource(SparkSession.builder().appName("eldritch-stalker-transformer").getOrCreate()): spark =>
+        Using.resource(
+          SparkSession
+            .builder()
+            .appName("eldritch-stalker-transformer")
+            .config("spark.sql.session.timeZone", "Etc/UTC")
+            .getOrCreate(),
+        ): spark =>
           val raw = spark.read
             .format("mongodb")
             .option("connection.uri", cfg.mongo.connectionStr)

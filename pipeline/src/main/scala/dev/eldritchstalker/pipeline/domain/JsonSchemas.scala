@@ -1,6 +1,12 @@
 package dev.eldritchstalker.pipeline.domain
 
-import org.apache.spark.sql.types.{ DoubleType, FloatType, IntegerType, LongType, StringType, StructField, StructType }
+import org.apache.spark.sql.types.DoubleType
+import org.apache.spark.sql.types.FloatType
+import org.apache.spark.sql.types.IntegerType
+import org.apache.spark.sql.types.LongType
+import org.apache.spark.sql.types.StringType
+import org.apache.spark.sql.types.StructField
+import org.apache.spark.sql.types.StructType
 
 object JsonSchemas:
 

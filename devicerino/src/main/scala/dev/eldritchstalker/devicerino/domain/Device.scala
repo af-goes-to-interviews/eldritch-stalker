@@ -7,5 +7,5 @@ case class Device(dType: DeviceType, id: DeviceId, lat: Latitude, long: Longitud
 case class DeviceRow(deviceType: String, id: String, latitude: Double, longitude: Double, tz: String)
 
 object DeviceRow:
-  def from(d: Device ) : DeviceRow =
+  def from(d: Device): DeviceRow =
     DeviceRow(d.dType.toString, d.id.value, d.lat.value, d.long.value, d.tz.getId)

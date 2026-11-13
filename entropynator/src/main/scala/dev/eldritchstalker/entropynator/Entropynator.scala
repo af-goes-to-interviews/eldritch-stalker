@@ -6,11 +6,13 @@ import dev.eldritchstalker.devicerino.FleetRegistryOps
 import dev.eldritchstalker.devicerino.FleetRegistryOps.FleetRegistry
 import dev.eldritchstalker.devicerino.domain.Device
 import dev.eldritchstalker.devicerino.domain.DeviceType
-import dev.eldritchstalker.entropynator.mqtt.{ MessageFactory, Publisher }
+import dev.eldritchstalker.entropynator.mqtt.MessageFactory
+import dev.eldritchstalker.entropynator.mqtt.Publisher
 import dev.eldritchstalker.entropynator.summary.SummaryWriter
 import org.eclipse.paho.client.mqttv3.MqttException
 
-import java.nio.file.{ Files, Path }
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import scala.util.Try
@@ -40,7 +42,7 @@ object Entropynator extends LazyLogging:
           scheduler.scheduleAtFixedRate(
             () => publishMessages(d),
             deviceType.ordinal * 3,
-            deviceType.publishInterval.length,
+            deviceType.publish.interval.length,
             TimeUnit.SECONDS,
           )
         case None => logger.warn(s"You've got no $deviceType devices configured!")
@@ -74,12 +76,12 @@ object Entropynator extends LazyLogging:
     devices.foreach: device =>
       Try {
         val (msg, s) = MessageFactory.getFor(device)
-        Publisher.publish(msg, device.dType.publishTopic)
+        Publisher.publish(msg, device.dType.publish.topic)
         SummaryWriter.add(s)
       }.toEither match
         case Left(problem) =>
           logger.error(
-            s"Device ${device.id} could not publish to ${device.dType.publishTopic} because ${problem.getMessage}",
+            s"Device ${device.id} could not publish to ${device.dType.publish.topic} because ${problem.getMessage}",
             problem,
           )
         case _ => ()

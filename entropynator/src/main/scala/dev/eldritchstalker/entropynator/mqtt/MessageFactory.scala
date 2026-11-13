@@ -1,16 +1,21 @@
 package dev.eldritchstalker.entropynator.mqtt
- 
-import dev.eldritchstalker.devicerino.domain.DeviceType.*
-import dev.eldritchstalker.devicerino.domain.{ Device, DeviceId, DeviceType }
+
+import dev.eldritchstalker.devicerino.domain.Device
+import dev.eldritchstalker.devicerino.domain.DeviceId
+import dev.eldritchstalker.devicerino.domain.DeviceType
+import dev.eldritchstalker.entropynator.domain.Outcome
 import dev.eldritchstalker.entropynator.domain.Outcome.Rejected
-import dev.eldritchstalker.entropynator.domain.{ Outcome, RejectionReason }
+import dev.eldritchstalker.entropynator.domain.RejectionReason
 import upickle.default.*
 import upickle.write
 
 import java.nio.charset.StandardCharsets.UTF_8
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.time.{ Instant, LocalDateTime, ZoneId, ZonedDateTime }
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import scala.util.Random
@@ -190,7 +195,7 @@ object MessageFactory:
       ),
       (
         toJson(msg.copy(ts = noOffsetTs)),
-        summary.copy(ts = noOffsetTs, expected_ts = null, reason = RejectionReason.NoOffsetTimestamp.label),
+        summary.copy(ts = noOffsetTs, expected_ts = null, reason = RejectionReason.UnparseableTimestamp.label),
       ),
     )
 
@@ -281,38 +286,11 @@ object MessageFactory:
     Random.nextInt(3) match
       case 0 => now.toString
       case 1 => now.getEpochSecond.toString
-      case 2 => DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(now.atZone(tz))
+      case 2 => DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX").format(now.atZone(tz))
 
   private def validMeasurement(deviceType: DeviceType): Float =
-    val minInclusive: Float = deviceType match
-      case Temperature          => -40
-      case ElectromagneticField => 0.01f
-      case Ion                  => 10
-      case Sound                => 20
-      case GeigerCounter        => 0.02f
-
-    val maxExclusive: Float = deviceType match
-      case Temperature          => 85
-      case ElectromagneticField => 100
-      case Ion                  => 2_000_000
-      case Sound                => 120
-      case GeigerCounter        => 5
-
-    Random.between(minInclusive, maxExclusive)
-
-  private type Bounds = (Float, Float)
-
-  private val invalidRanges: Map[DeviceType, (Bounds, Bounds)] =
-    Map(
-      Temperature -> ((-100f, -40f), (85f, 100f)),
-      ElectromagneticField -> ((-5f, 0.01f), (100f, 500f)),
-      Ion -> ((-5f, 10f), (2_000_000f, 5_000_000f)),
-      Sound -> ((-5f, 20f), (120f, 250f)),
-      GeigerCounter -> ((-5f, 0.02f), (5f, 36f)),
-    )
+    Random.between(deviceType.interval.minInc, deviceType.interval.maxInc)
 
   private def invalidMeasurement(deviceType: DeviceType): Float =
-    val (lo, hi) = invalidRanges(deviceType)
-    val choice = if Random.nextBoolean() then lo else hi
-
-    Random.between(choice._1, choice._2)
+    if Random.nextBoolean() then Random.between(Float.MinValue, deviceType.interval.minInc)
+    else Random.between(deviceType.interval.maxInc + 1, Float.MaxValue)

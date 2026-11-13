@@ -35,5 +35,4 @@ enum DomainRejectionReason extends RejectionReason:
   case OutOfRangeSequence
   case UnparseableTimestamp
   case OutOfRangeTimestamp
-  case NoOffsetTimestamp
   case OutOfRangeMeasurement

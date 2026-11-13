@@ -16,14 +16,14 @@ object EldritchStalker extends LazyLogging:
         choice match
           case "ingest" =>
             thing(Ingest.run())
-          case "transform" => 
+          case "transform" =>
             thing(Transform.run())
-          case _           =>
+          case _ =>
             logger.error("Unknown choice")
             sys.exit(2)
       case None =>
         logger.error("Choice was not supplied")
         sys.exit(2)
 
-  private def thing(result: Either[Trouble, Any]) : Unit =
+  private def thing(result: Either[Trouble, Any]): Unit =
     sys.exit(if result.isRight then 0 else 1)

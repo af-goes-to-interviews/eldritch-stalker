@@ -33,7 +33,7 @@ services:
       - "27017:27017"  
   spark-job:
     image: apache/spark:4.1.4
-    profiles: ["spark"]
+    profiles: ["dev"]
     volumes: 
       - ./pipeline/target/scala-3.3.8/eldritch-stalker.jar:/opt/app/job.jar:ro
       - ./config/iot-devices-fleet.json:/opt/app/iot-devices-fleet.json:ro
@@ -51,7 +51,7 @@ services:
     command: []
   spark-shell:
     image: apache/spark:4.1.4
-    profiles: ["spark"]
+    profiles: ["dev"]
     mem_limit: 3g
     stdin_open: true
     tty: true

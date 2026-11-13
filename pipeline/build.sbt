@@ -23,7 +23,7 @@ lazy val root = (project in file("."))
     },
     dependencyOverrides += "org.mongodb" % "mongodb-driver-sync" % "5.13.0",
     libraryDependencies ++= Seq(
-      "dev.eldritchstalker" %% "devicerino" % "0.0.6",
+      "dev.eldritchstalker" %% "devicerino" % "0.0.7",
 
       "com.github.pureconfig" %% "pureconfig-core" % "0.17.11",
       "org.eclipse.paho" % "org.eclipse.paho.client.mqttv3" % "1.2.5",

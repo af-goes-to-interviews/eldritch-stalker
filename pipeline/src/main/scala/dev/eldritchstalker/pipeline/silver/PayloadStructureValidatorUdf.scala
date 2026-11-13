@@ -56,7 +56,7 @@ object PayloadStructureValidatorUdf extends LazyLogging:
       ),
     ),
   )
-  
+
   private val objectMapper = ObjectMapper().configure(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, true)
 
   private case class RejectionReasonsBundle(

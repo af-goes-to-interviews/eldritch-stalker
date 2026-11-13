@@ -5,13 +5,10 @@ import com.dimafeng.testcontainers.MongoDBContainer
 import com.dimafeng.testcontainers.lifecycle.and
 import com.dimafeng.testcontainers.munit.TestContainersForEach
 import com.typesafe.config.ConfigFactory
-import dev.eldritchstalker.pipeline.bronze.{CauseOfDemise, Ingest}
+import dev.eldritchstalker.pipeline.bronze.CauseOfDemise
+import dev.eldritchstalker.pipeline.bronze.Ingest
 import dev.eldritchstalker.pipeline.domain.AuditDb
 import dev.eldritchstalker.pipeline.domain.BronzeDb
-import CauseOfDemise.CouldNotInsert
-import CauseOfDemise.IdleExceeded
-import CauseOfDemise.LostMqttConn
-import CauseOfDemise.TotalDurationExceeded
 import org.eclipse.paho.client.mqttv3.MqttClient
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions
 import org.eclipse.paho.client.mqttv3.MqttMessage
@@ -27,6 +24,11 @@ import scala.concurrent.Await
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 import scala.concurrent.duration.*
+
+import CauseOfDemise.CouldNotInsert
+import CauseOfDemise.IdleExceeded
+import CauseOfDemise.LostMqttConn
+import CauseOfDemise.TotalDurationExceeded
 
 class IngestIT extends munit.FunSuite with TestContainersForEach:
 

@@ -1,6 +1,7 @@
 package dev.eldritchstalker.entropynator.summary
 
-import dev.eldritchstalker.entropynator.mqtt.{ MessageSummaryDto, SummaryDto }
+import dev.eldritchstalker.entropynator.mqtt.MessageSummaryDto
+import dev.eldritchstalker.entropynator.mqtt.SummaryDto
 
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files

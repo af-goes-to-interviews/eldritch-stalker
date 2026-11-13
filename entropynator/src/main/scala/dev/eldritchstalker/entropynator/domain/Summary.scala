@@ -19,7 +19,6 @@ enum RejectionReason(val label: String):
   case MissingTimestamp extends RejectionReason("TS_MISSING")
   case UnparseableTimestamp extends RejectionReason("TS_UNPARSEABLE")
   case OutOfRangeTimestamp extends RejectionReason("TS_OUT_OF_RANGE")
-  case NoOffsetTimestamp extends RejectionReason("TS_NO_OFFSET")
   case WrongTypeMeasurement extends RejectionReason("MEASUREMENT_WRONG_TYPE")
   case MissingMeasurement extends RejectionReason("MEASUREMENT_MISSING")
   case OutOfRangeMeasurement extends RejectionReason("MEASUREMENT_OUT_OF_RANGE")

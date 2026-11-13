@@ -5,10 +5,6 @@ import dev.eldritchstalker.pipeline.bronze.source.MqttSubscriber
 import dev.eldritchstalker.pipeline.config.IngestionConfig
 import dev.eldritchstalker.pipeline.domain.AuditDb
 import dev.eldritchstalker.pipeline.domain.BronzeDb
-import CauseOfDemise.CouldNotInsert
-import CauseOfDemise.IdleExceeded
-import CauseOfDemise.LostMqttConn
-import CauseOfDemise.TotalDurationExceeded
 import dev.eldritchstalker.pipeline.domain.IngestionTrouble
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
 import org.eclipse.paho.client.mqttv3.MqttCallback
@@ -27,6 +23,11 @@ import scala.concurrent.Promise
 import scala.concurrent.duration.DurationInt
 import scala.util.Success
 import scala.util.control.NonFatal
+
+import CauseOfDemise.CouldNotInsert
+import CauseOfDemise.IdleExceeded
+import CauseOfDemise.LostMqttConn
+import CauseOfDemise.TotalDurationExceeded
 
 object Ingest extends LazyLogging:
   private case class Outsiders(mqttClient: MqttSubscriber, mongoClient: MongoClient)
