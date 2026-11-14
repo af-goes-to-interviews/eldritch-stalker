@@ -62,6 +62,10 @@ _2_ docs
 - [ ] limitations: add/remove/update device configuration not supported - sha-256 will be logged in both entropynator and pipeline/transform, but there's no automatic detection
 
 
+_3_ scripts
+- [ ] setup.sh with everything
+- [ ] upgrade.sh with sbt assembly and publishLocal + flyway 
+
 - security: 
 mosquitto: 2 users created in setup.sh + acl + tls
 dbs: non-superuser users for pipeline + migrator

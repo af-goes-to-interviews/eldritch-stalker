@@ -31,6 +31,20 @@ services:
       - .env
     ports:
       - "27017:27017"  
+  flyway_silver:
+    image: flyway/flyway:13.12.2-alpine 
+    depends_on:
+      - postgres
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/stalking
+      FLYWAY_USER: migrator
+      FLYWAY_PASSWORD: ${MIGRATOR_PASSWORD}
+      FLYWAY_DEFAULT_SCHEMA: silver
+      FLYWAY_TABLE: flyway_schema_history
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+    volumes:
+      - ./infrastructure/flyway/silver:/flyway/sql:ro
+    command: migrate
   spark-job:
     image: apache/spark:4.1.4
     profiles: ["dev"]
