@@ -25,7 +25,7 @@ class BaseDfTestsSuite extends FunSuite:
     spark.read.schema(JsonSchemas.deviceCfgSchema).json(spark.sparkContext.parallelize(json))
 
   protected def toDf(json: String*): DataFrame =
-    def toRow(receivedAt: Long, json: String) = Row(-1L, "potato", receivedAt, json)
+    def toRow(receivedAt: Long, json: String) = Row("x", -1L, "potato", receivedAt, json)
 
     val seed = Instant.now.toEpochMilli
 
@@ -35,6 +35,6 @@ class BaseDfTestsSuite extends FunSuite:
     )
 
   protected def toDfWithSameReceivedAt(json: String*): DataFrame =
-    def toRow(json: String) = Row(-1L, "potato", 1L, json)
+    def toRow(json: String) = Row("x", -1L, "potato", 1L, json)
 
     spark.createDataFrame(spark.sparkContext.parallelize(json.map(j => toRow(j)).toList), JsonSchemas.msgSchema)

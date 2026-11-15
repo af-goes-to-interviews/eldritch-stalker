@@ -3,9 +3,7 @@ package dev.eldritchstalker.pipeline.silver
 import dev.eldritchstalker.pipeline.domain.JsonSchemas
 import org.apache.spark.sql.DataFrame
 import org.apache.spark.sql.api.java.UDF1
-import org.apache.spark.sql.functions.col
-import org.apache.spark.sql.functions.from_json
-import org.apache.spark.sql.functions.udf
+import org.apache.spark.sql.functions.{col, current_timestamp, from_json, udf}
 import org.apache.spark.sql.types.DataTypes
 
 object PayloadStructureValidator:
@@ -28,6 +26,7 @@ object PayloadStructureValidator:
       col("parsed.ts").as("ts"),
       col("parsed.measurement").as("measurement"),
       col("payload"),
+      col("_id")
     )
 
-    (cleaned, invalid)
+    (cleaned, invalid.withColumn("rejected_at", current_timestamp()))

@@ -8,6 +8,7 @@ import dev.eldritchstalker.pipeline.domain.JsonSchemas
 import dev.eldritchstalker.pipeline.domain.TransformationTrouble
 import org.apache.spark.sql.Row
 import org.apache.spark.sql.SparkSession
+import org.apache.spark.sql.types.StringType
 import pureconfig.ConfigSource
 
 import java.nio.file.Path
@@ -53,6 +54,8 @@ object Transform extends LazyLogging:
 
           StagingHandler.save(cfg.postgresql, valid)
           StagingHandler.merge(cfg.postgresql)
+
+          RejectionHandler.run(cfg.mongo, invalidStructure, invalid)
 
           println(s"DID STUFF")
 

@@ -32,7 +32,7 @@ object PayloadDomainValidator:
     val valid = classified.filter(col("rejection_reason").isNull)
     val invalid = classified.filter(col("rejection_reason").isNotNull)
 
-    (valid, invalid)
+    (valid, invalid.withColumn("rejected_at", current_timestamp()))
 
   private def tsOutOfRange =
     col("event_ts") < col("ingestion_ts") - expr("INTERVAL 10 year")

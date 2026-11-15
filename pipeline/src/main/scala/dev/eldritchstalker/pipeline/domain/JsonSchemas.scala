@@ -12,6 +12,7 @@ object JsonSchemas:
 
   val msgSchema = StructType(
     Seq(
+      StructField("_id", StringType, nullable = false),
       StructField("batch_id", LongType, nullable = false),
       StructField("topic", StringType, nullable = false),
       StructField("received_at", LongType, nullable = false),

@@ -23,6 +23,8 @@ object StagingHandler extends LazyLogging:
       .save()
 
   def merge(postgresql: Postgresql): Unit =
+    logger.info("Starting stage merging")
+
     Using.resource(DriverManager.getConnection(postgresql.url, postgresql.username, postgresql.password)): connection =>
       connection.setAutoCommit(false)
 
@@ -39,7 +41,7 @@ object StagingHandler extends LazyLogging:
               tz,
               measurement
             )
-            SELECT
+            SELECT DISTINCT ON (device_id, seq)
               batch_id,
               device_type,
               device_id,
@@ -49,12 +51,16 @@ object StagingHandler extends LazyLogging:
               tz,
               measurement
             FROM silver.staging_measurements
+            ORDER BY device_id, seq, ingestion_ts 
             ON CONFLICT (device_id, seq) DO NOTHING
           """)
           stmt.executeUpdate(s"TRUNCATE ${SilverDb.StagingMeasurementsTbl}")
 
           connection.commit()
+          logger.info("Stage merging completed")
       catch
         case e: Exception =>
-          connection.rollback()
+          try connection.rollback()
+          catch case rollbackE: Exception => e.addSuppressed(rollbackE)
+          logger.error("Could not complete step: transformation - staging merge", e)
           throw e
