@@ -12,7 +12,7 @@ class DeduplicatorTestsSuite extends BaseDfTestsSuite:
       """{"schema_version": 1, "device_id": "test", "seq": 2, "ts": 1, "measurement": 1}""",
       """{"schema_version": 1, "device_id": "test", "seq": 3, "ts": 1, "measurement": 1}""",
     )
-    val (valid, _) = PayloadStructureValidator.run(inputDf)
+    val valid = PayloadStructureValidator.run(inputDf).valid
     val result = Deduplicator.run(valid)
 
     assertEquals(result.count(), 3L, "size")
@@ -36,15 +36,17 @@ class DeduplicatorTestsSuite extends BaseDfTestsSuite:
       col("device_id") === "test" && col("seq") === seq &&
         col("measurement") === measurement
 
-    val (valid, _) = PayloadStructureValidator.run(
-      toDfWithSameReceivedAt(
-        """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 23}""",
-        """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 52}""",
-        """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 93}""",
-        """{"schema_version": 1, "device_id": "test", "seq": 2, "ts": 1, "measurement": 4}""",
-        """{"schema_version": 1, "device_id": "test", "seq": 3, "ts": 1, "measurement": 5}""",
-      ),
-    )
+    val valid = PayloadStructureValidator
+      .run(
+        toDfWithSameReceivedAt(
+          """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 23}""",
+          """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 52}""",
+          """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 93}""",
+          """{"schema_version": 1, "device_id": "test", "seq": 2, "ts": 1, "measurement": 4}""",
+          """{"schema_version": 1, "device_id": "test", "seq": 3, "ts": 1, "measurement": 5}""",
+        ),
+      )
+      .valid
     val result = Deduplicator.run(valid)
 
     assertEquals(result.count(), 3L, "size")
@@ -53,15 +55,17 @@ class DeduplicatorTestsSuite extends BaseDfTestsSuite:
     assertEquals(result.where(expectedCond(3L, 5f)).count(), 1L, "unique 3")
 
   test("Exact duplicates -> just one is kept"):
-    val (valid, _) = PayloadStructureValidator.run(
-      toDfWithSameReceivedAt(
-        """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 1}""",
-        """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 1}""",
-        """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 1}""",
-        """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 1}""",
-        """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 1}""",
-      ),
-    )
+    val valid = PayloadStructureValidator
+      .run(
+        toDfWithSameReceivedAt(
+          """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 1}""",
+          """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 1}""",
+          """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 1}""",
+          """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 1}""",
+          """{"schema_version": 1, "device_id": "test", "seq": 1, "ts": 1, "measurement": 1}""",
+        ),
+      )
+      .valid
     val result = Deduplicator.run(valid)
 
     assertEquals(result.count(), 1L, "size")
@@ -71,16 +75,18 @@ class DeduplicatorTestsSuite extends BaseDfTestsSuite:
       col("device_id") === deviceId && col("seq") === seq &&
         col("measurement") === measurement
 
-    val (valid, _) = PayloadStructureValidator.run(
-      toDfWithSameReceivedAt(
-        """{"schema_version": 1, "device_id": "test1", "seq": 1, "ts": 1, "measurement": 123}""",
-        """{"schema_version": 1, "device_id": "test1", "seq": 1, "ts": 1, "measurement": 52}""",
-        """{"schema_version": 1, "device_id": "test1", "seq": 1, "ts": 1, "measurement": 93}""",
-        """{"schema_version": 1, "device_id": "test2", "seq": 1, "ts": 1, "measurement": 98}""",
-        """{"schema_version": 1, "device_id": "test2", "seq": 1, "ts": 1, "measurement": 23}""",
-        """{"schema_version": 1, "device_id": "test2", "seq": 2, "ts": 1, "measurement": 120}""",
-      ),
-    )
+    val valid = PayloadStructureValidator
+      .run(
+        toDfWithSameReceivedAt(
+          """{"schema_version": 1, "device_id": "test1", "seq": 1, "ts": 1, "measurement": 123}""",
+          """{"schema_version": 1, "device_id": "test1", "seq": 1, "ts": 1, "measurement": 52}""",
+          """{"schema_version": 1, "device_id": "test1", "seq": 1, "ts": 1, "measurement": 93}""",
+          """{"schema_version": 1, "device_id": "test2", "seq": 1, "ts": 1, "measurement": 98}""",
+          """{"schema_version": 1, "device_id": "test2", "seq": 1, "ts": 1, "measurement": 23}""",
+          """{"schema_version": 1, "device_id": "test2", "seq": 2, "ts": 1, "measurement": 120}""",
+        ),
+      )
+      .valid
     val result = Deduplicator.run(valid)
 
     assertEquals(result.count(), 3L, "size")

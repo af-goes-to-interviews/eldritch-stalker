@@ -2,12 +2,13 @@ package dev.eldritchstalker.pipeline.silver
 
 import dev.eldritchstalker.devicerino.domain.DeviceType
 import dev.eldritchstalker.pipeline.domain.DomainRejectionReason.*
+import dev.eldritchstalker.pipeline.silver.kit.ValidationResult
 import org.apache.spark.sql.DataFrame
 import org.apache.spark.sql.functions.*
 
 object PayloadDomainValidator:
 
-  def run(devicesCfgDf: DataFrame, messages: DataFrame): (DataFrame, DataFrame) =
+  def run(devicesCfgDf: DataFrame, messages: DataFrame): ValidationResult =
     val joined = messages
       .join(devicesCfgDf, devicesCfgDf.col("id") === messages.col("device_id"), "left")
     val parsed = joined
@@ -32,7 +33,7 @@ object PayloadDomainValidator:
     val valid = classified.filter(col("rejection_reason").isNull)
     val invalid = classified.filter(col("rejection_reason").isNotNull)
 
-    (valid, invalid.withColumn("rejected_at", current_timestamp()))
+    ValidationResult(valid, invalid.withColumn("rejected_at", current_timestamp()))
 
   private def tsOutOfRange =
     col("event_ts") < col("ingestion_ts") - expr("INTERVAL 10 year")

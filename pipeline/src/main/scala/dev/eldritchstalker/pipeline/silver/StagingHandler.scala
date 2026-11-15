@@ -1,18 +1,25 @@
 package dev.eldritchstalker.pipeline.silver
 
-import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.pipeline.config.Postgresql
 import dev.eldritchstalker.pipeline.domain.SilverDb
 import org.apache.spark.sql.DataFrame
+import org.apache.spark.sql.functions.col
 
 import java.sql.DriverManager
 import scala.util.Using
 
-object StagingHandler extends LazyLogging:
+object StagingHandler:
   def save(postgresql: Postgresql, df: DataFrame): Unit =
-    ReadyToWritearator
-      .run(df)
-      .write
+    df.select(
+      col("batch_id"),
+      col("device_type"),
+      col("device_id"),
+      col("seq"),
+      col("ingestion_ts"),
+      col("event_ts"),
+      col("tz"),
+      col("measurement"),
+    ).write
       .format("jdbc")
       .option("url", postgresql.url)
       .option("dbtable", SilverDb.StagingMeasurementsTbl)
@@ -23,8 +30,6 @@ object StagingHandler extends LazyLogging:
       .save()
 
   def merge(postgresql: Postgresql): Unit =
-    logger.info("Starting stage merging")
-
     Using.resource(DriverManager.getConnection(postgresql.url, postgresql.username, postgresql.password)): connection =>
       connection.setAutoCommit(false)
 
@@ -57,10 +62,8 @@ object StagingHandler extends LazyLogging:
           stmt.executeUpdate(s"TRUNCATE ${SilverDb.StagingMeasurementsTbl}")
 
           connection.commit()
-          logger.info("Stage merging completed")
       catch
         case e: Exception =>
           try connection.rollback()
           catch case rollbackE: Exception => e.addSuppressed(rollbackE)
-          logger.error("Could not complete step: transformation - staging merge", e)
           throw e

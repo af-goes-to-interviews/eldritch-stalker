@@ -1,15 +1,12 @@
 package dev.eldritchstalker.pipeline.silver
 
-import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.pipeline.config.Mongo
 import dev.eldritchstalker.pipeline.domain.DlqDb
-import org.apache.spark.sql.{ DataFrame, SaveMode }
 import org.apache.spark.sql.functions.*
+import org.apache.spark.sql.{ DataFrame, SaveMode }
 
-object RejectionHandler extends LazyLogging:
-  def run(mongo: Mongo, structuralRejections: DataFrame, domainRejections: DataFrame): Unit =
-    print(structuralRejections.columns.mkString("Array(", ", ", ")"))
-    print(domainRejections.columns.mkString("Array(", ", ", ")"))
+object RejectionHandler:
+  def persistDlq(mongo: Mongo, structuralRejections: DataFrame, domainRejections: DataFrame): Unit =
     val df = structuralRejections
       .unionByName(domainRejections, allowMissingColumns = true)
       .select(

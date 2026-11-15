@@ -1,6 +1,7 @@
 package dev.eldritchstalker.pipeline.bronze
 
 import com.typesafe.scalalogging.LazyLogging
+import dev.eldritchstalker.pipeline.bronze.kit.{CauseOfDemise, RunSummary}
 import dev.eldritchstalker.pipeline.bronze.source.MqttSubscriber
 import dev.eldritchstalker.pipeline.config.IngestionConfig
 import dev.eldritchstalker.pipeline.domain.AuditDb
@@ -23,11 +24,12 @@ import scala.concurrent.Promise
 import scala.concurrent.duration.DurationInt
 import scala.util.Success
 import scala.util.control.NonFatal
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.CouldNotInsert
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.IdleExceeded
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.LostMqttConn
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.TotalDurationExceeded
 
-import CauseOfDemise.CouldNotInsert
-import CauseOfDemise.IdleExceeded
-import CauseOfDemise.LostMqttConn
-import CauseOfDemise.TotalDurationExceeded
+import java.util.Date
 
 object Ingest extends LazyLogging:
   private case class Outsiders(mqttClient: MqttSubscriber, mongoClient: MongoClient)
@@ -190,6 +192,7 @@ object Ingest extends LazyLogging:
           .insertOne(
             Document(
               "batch_id" -> -1L,
+              "insert_ts" -> Date.from(Instant.now()),
               "received" -> state.counterReceived.get(),
               "inserted" -> state.counterInserted.get(),
               "termination" -> state.terminatedBy.label,

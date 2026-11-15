@@ -5,8 +5,8 @@ import com.dimafeng.testcontainers.MongoDBContainer
 import com.dimafeng.testcontainers.lifecycle.and
 import com.dimafeng.testcontainers.munit.TestContainersForEach
 import com.typesafe.config.ConfigFactory
-import dev.eldritchstalker.pipeline.bronze.CauseOfDemise
 import dev.eldritchstalker.pipeline.bronze.Ingest
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise
 import dev.eldritchstalker.pipeline.domain.AuditDb
 import dev.eldritchstalker.pipeline.domain.BronzeDb
 import org.eclipse.paho.client.mqttv3.MqttClient

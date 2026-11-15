@@ -1,6 +1,7 @@
 package dev.eldritchstalker.pipeline.silver
 
 import dev.eldritchstalker.pipeline.domain.JsonSchemas
+import dev.eldritchstalker.pipeline.silver.kit.ValidationResult
 import org.apache.spark.sql.DataFrame
 import org.apache.spark.sql.api.java.UDF1
 import org.apache.spark.sql.functions.{col, current_timestamp, from_json, udf}
@@ -10,7 +11,7 @@ object PayloadStructureValidator:
   private val validatePayload: UDF1[String, String] = p => PayloadStructureValidatorUdf.run(p).map(_.label).orNull
   private val validatePayloadUdf = udf(validatePayload, DataTypes.StringType)
 
-  def run(raw: DataFrame): (DataFrame, DataFrame) =
+  def run(raw: DataFrame): ValidationResult =
     val classified = raw.withColumn("rejection_reason", validatePayloadUdf(col("payload"))).cache()
     val invalid = classified.filter(col("rejection_reason").isNotNull)
     val withParsedPayload = classified
@@ -26,7 +27,7 @@ object PayloadStructureValidator:
       col("parsed.ts").as("ts"),
       col("parsed.measurement").as("measurement"),
       col("payload"),
-      col("_id")
+      col("_id"),
     )
 
-    (cleaned, invalid.withColumn("rejected_at", current_timestamp()))
+    ValidationResult(cleaned, invalid.withColumn("rejected_at", current_timestamp()))
