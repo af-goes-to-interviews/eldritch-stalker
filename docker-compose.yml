@@ -33,6 +33,7 @@ services:
       - "27017:27017"  
   flyway_silver:
     image: flyway/flyway:13.12.2-alpine 
+    profiles: ["upgrade"]
     depends_on:
       - postgres
     environment:

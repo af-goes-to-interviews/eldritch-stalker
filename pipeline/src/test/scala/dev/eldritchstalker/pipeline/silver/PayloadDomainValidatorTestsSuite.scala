@@ -160,7 +160,7 @@ class PayloadDomainValidatorTestsSuite extends BaseDfTestsSuite:
     assertEquals(row.getAs[String]("tz"), "America/New_York", "tz")
     assertEquals(row.getAs[Long]("seq"), 1L, "seq")
     assertEquals(row.getAs[Float]("measurement"), 23f, "measurement")
-    assertEquals(valid.select(unix_seconds(col("parsed_ts"))).first().getLong(0), 1794417358L, "parsed ts")
+    assertEquals(valid.select(unix_seconds(col("event_ts"))).first().getLong(0), 1794417358L, "parsed ts")
 
   test("One row with long ts -> accepted"):
     val (df, _) = PayloadStructureValidator.run(
@@ -176,7 +176,7 @@ class PayloadDomainValidatorTestsSuite extends BaseDfTestsSuite:
 
     assert(invalid.isEmpty)
     assertEquals(valid.count(), 1L, "size")
-    assertEquals(valid.select(unix_seconds(col("parsed_ts"))).first().getLong(0), 1794417358L, "parsed ts")
+    assertEquals(valid.select(unix_seconds(col("event_ts"))).first().getLong(0), 1794417358L, "parsed ts")
 
   test("One row with string ts (unix seconds) -> accepted"):
     val (df, _) = PayloadStructureValidator.run(
@@ -192,7 +192,7 @@ class PayloadDomainValidatorTestsSuite extends BaseDfTestsSuite:
 
     assert(invalid.isEmpty)
     assertEquals(valid.count(), 1L, "size")
-    assertEquals(valid.select(unix_seconds(col("parsed_ts"))).first().getLong(0), 1794417358L, "parsed ts")
+    assertEquals(valid.select(unix_seconds(col("event_ts"))).first().getLong(0), 1794417358L, "parsed ts")
 
   test("One row with string ts (timestamp with Z) -> accepted"):
     val (df, _) = PayloadStructureValidator.run(
@@ -210,7 +210,7 @@ class PayloadDomainValidatorTestsSuite extends BaseDfTestsSuite:
 
     assert(invalid.isEmpty)
     assertEquals(valid.count(), 1L, "size")
-    assertEquals(valid.select(unix_seconds(col("parsed_ts"))).first().getLong(0), 1794417358L, "parsed ts")
+    assertEquals(valid.select(unix_seconds(col("event_ts"))).first().getLong(0), 1794417358L, "parsed ts")
 
   test("One row with string ts (timestamp with offset) -> accepted"):
     val (df, _) = PayloadStructureValidator.run(
@@ -228,7 +228,7 @@ class PayloadDomainValidatorTestsSuite extends BaseDfTestsSuite:
 
     assert(invalid.isEmpty)
     assertEquals(valid.count(), 1L, "size")
-    assertEquals(valid.select(unix_seconds(col("parsed_ts"))).first().getLong(0), 1794417358L, "parsed ts")
+    assertEquals(valid.select(unix_seconds(col("event_ts"))).first().getLong(0), 1794417358L, "parsed ts")
 
   test("One row with string ts (timestamp with offset - midnight crossing) -> accepted"):
     val (df, _) = PayloadStructureValidator.run(
@@ -246,7 +246,7 @@ class PayloadDomainValidatorTestsSuite extends BaseDfTestsSuite:
 
     assert(invalid.isEmpty)
     assertEquals(valid.count(), 1L, "size")
-    assertEquals(valid.select(unix_seconds(col("parsed_ts"))).first().getLong(0), 1794427200L, "parsed ts")
+    assertEquals(valid.select(unix_seconds(col("event_ts"))).first().getLong(0), 1794427200L, "parsed ts")
 
   test("Rows with valid measurements for all device types -> all accepted"):
     val (df, _) = PayloadStructureValidator.run(

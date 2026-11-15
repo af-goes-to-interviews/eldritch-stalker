@@ -30,6 +30,7 @@ lazy val root = (project in file("."))
       "com.lihaoyi" %% "upickle" % "4.4.3",
 
       "org.mongodb.scala" %% "mongo-scala-driver" % "5.13.0",
+      "org.postgresql" % "postgresql" % "42.7.14",
 
       "com.typesafe.scala-logging" %% "scala-logging" % "3.9.6",
       "ch.qos.logback" % "logback-classic" % "1.6.6",

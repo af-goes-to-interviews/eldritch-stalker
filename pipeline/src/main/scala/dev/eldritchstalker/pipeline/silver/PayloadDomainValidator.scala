@@ -1,7 +1,6 @@
 package dev.eldritchstalker.pipeline.silver
 
 import dev.eldritchstalker.devicerino.domain.DeviceType
-import dev.eldritchstalker.devicerino.domain.DeviceType.*
 import dev.eldritchstalker.pipeline.domain.DomainRejectionReason.*
 import org.apache.spark.sql.DataFrame
 import org.apache.spark.sql.functions.*
@@ -12,9 +11,9 @@ object PayloadDomainValidator:
     val joined = messages
       .join(devicesCfgDf, devicesCfgDf.col("id") === messages.col("device_id"), "left")
     val parsed = joined
-      .withColumn("parsed_received_at", timestamp_millis(col("received_at")))
+      .withColumn("ingestion_ts", timestamp_millis(col("received_at")))
       .withColumn(
-        "parsed_ts",
+        "event_ts",
         coalesce(
           timestamp_seconds(expr("try_cast(ts as BIGINT)")),
           try_to_timestamp(col("ts"), lit("yyyy-MM-dd'T'HH:mm:ssXXX")),
@@ -25,7 +24,7 @@ object PayloadDomainValidator:
         "rejection_reason",
         when(col("device_type").isNull, UnknownDeviceId.label)
           .when(col("seq") < 1, OutOfRangeSequence.label)
-          .when(col("parsed_ts").isNull, UnparseableTimestamp.label)
+          .when(col("event_ts").isNull, UnparseableTimestamp.label)
           .when(tsOutOfRange, OutOfRangeTimestamp.label)
           .when(atLeastOneOorMeasurement, OutOfRangeMeasurement.label),
       )
@@ -36,8 +35,8 @@ object PayloadDomainValidator:
     (valid, invalid)
 
   private def tsOutOfRange =
-    col("parsed_ts") < col("parsed_received_at") - expr("INTERVAL 10 year")
-      || col("parsed_ts") > col("parsed_received_at") + expr("INTERVAL 5 minute")
+    col("event_ts") < col("ingestion_ts") - expr("INTERVAL 10 year")
+      || col("event_ts") > col("ingestion_ts") + expr("INTERVAL 5 minute")
 
   private def atLeastOneOorMeasurement =
     DeviceType.values.map(measurementOutOfRange).reduce(_ || _)

@@ -51,8 +51,13 @@ object Transform extends LazyLogging:
             deduplicated,
           )
 
+          StagingHandler.save(cfg.postgresql, valid)
+          StagingHandler.merge(cfg.postgresql)
+
           println(s"DID STUFF")
 
-          // raw.count(): how many were loaded
-          // structural integrity fails: invalidStructure.count()
+          println(
+            s"---> loaded ${raw.count()}; failed structural checks=${invalidStructure.count()}; failed domain checks=${invalid.count()}; inserted: ${valid.count()}",
+          )
+
           Right(())
