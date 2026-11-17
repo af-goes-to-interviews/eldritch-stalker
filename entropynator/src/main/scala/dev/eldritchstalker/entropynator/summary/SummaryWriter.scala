@@ -1,6 +1,7 @@
 package dev.eldritchstalker.entropynator.summary
 
-import dev.eldritchstalker.entropynator.mqtt.{ MessageSummaryDto, SummaryDto }
+import dev.eldritchstalker.entropynator.mqtt.MessageSummaryDto
+import dev.eldritchstalker.entropynator.mqtt.SummaryDto
 
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
@@ -27,5 +28,5 @@ object SummaryWriter:
   def write(): Unit =
     Files.write(
       homeDir.resolve(s"summary_${summaries.size}_${Instant.now.toEpochMilli.toString}.json"),
-      upickle.write(SummaryDto(summaries.asScala.toList)).getBytes(UTF_8),
+      upickle.write(SummaryDto(summaries.asScala.toList).messages).getBytes(UTF_8),
     )

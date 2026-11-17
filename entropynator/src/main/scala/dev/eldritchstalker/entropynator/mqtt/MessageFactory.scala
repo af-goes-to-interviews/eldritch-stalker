@@ -1,12 +1,11 @@
 package dev.eldritchstalker.entropynator.mqtt
 
-import dev.eldritchstalker.entropynator.domain.DeviceType.ElectromagneticField
-import dev.eldritchstalker.entropynator.domain.DeviceType.GeigerCounter
-import dev.eldritchstalker.entropynator.domain.DeviceType.Ion
-import dev.eldritchstalker.entropynator.domain.DeviceType.Sound
-import dev.eldritchstalker.entropynator.domain.DeviceType.Temperature
+import dev.eldritchstalker.devicerino.domain.Device
+import dev.eldritchstalker.devicerino.domain.DeviceId
+import dev.eldritchstalker.devicerino.domain.DeviceType
+import dev.eldritchstalker.entropynator.domain.Outcome
 import dev.eldritchstalker.entropynator.domain.Outcome.Rejected
-import dev.eldritchstalker.entropynator.domain.{ Device, DeviceId, DeviceType, Outcome, RejectionReason }
+import dev.eldritchstalker.entropynator.domain.RejectionReason
 import upickle.default.*
 import upickle.write
 
@@ -21,7 +20,10 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import scala.util.Random
 
+import RejectionReason.*
+
 object MessageFactory:
+  private val TsFormat = "yyyy-MM-dd'T'HH:mm:ssXXX"
   private val sequences = ConcurrentHashMap[DeviceId, AtomicLong]
 
   private def seq(deviceId: DeviceId): Long = sequences.computeIfAbsent(deviceId, _ => AtomicLong(0)).incrementAndGet()
@@ -37,7 +39,7 @@ object MessageFactory:
       case None => sys.error(property + " system property missing")
 
   def getFor(device: Device): (Array[Byte], MessageSummaryDto) =
-    val now = Instant.now.truncatedTo(ChronoUnit.MILLIS)
+    val now = Instant.now.truncatedTo(ChronoUnit.SECONDS)
     val baseMsg = MessageDto(
       1,
       device.id.value,
@@ -62,7 +64,7 @@ object MessageFactory:
           toJson(baseMsg.copy(seq = sequences.get(device.id).get())),
           rejectedSummary.copy(
             seq = sequences.get(device.id).get().toString,
-            reason = RejectionReason.SequenceConflict.label,
+            reason = SequenceConflict.label,
           ),
         )
       case 12                                  => multipleBrokens(baseMsg, rejectedSummary, device)
@@ -79,7 +81,7 @@ object MessageFactory:
           ),
           rejectedSummary.copy(
             seq = sequences.get(device.id).get().toString,
-            reason = RejectionReason.UnsupportedSchemaVersion.label,
+            reason = UnsupportedSchemaVersion.label,
           ),
         )
       case _ => accepted(now, baseMsg, validSummary)
@@ -95,7 +97,7 @@ object MessageFactory:
   private def malformedPayload(msg: MessageDto, summary: MessageSummaryDto): (Array[Byte], MessageSummaryDto) =
     (
       msg.toString.getBytes,
-      summary.copy(reason = RejectionReason.MalformedPayload.label),
+      summary.copy(reason = MalformedPayload.label),
     )
 
   private def brokenSchemaVersion(
@@ -107,15 +109,19 @@ object MessageFactory:
     choice(
       (
         toJson(msg.copy(schema_version = -1)),
-        summary.copy(reason = RejectionReason.UnsupportedSchemaVersion.label),
+        summary.copy(reason = UnsupportedSchemaVersion.label),
+      ),
+      (
+        toJsonWithNullField(msg, field),
+        summary.copy(reason = NotSetSchemaVersion.label),
       ),
       (
         toJsonWithoutField(msg, field),
-        summary.copy(reason = RejectionReason.MissingSchemaVersion.label),
+        summary.copy(reason = MissingSchemaVersion.label),
       ),
       (
         toJsonWithPotatoField(msg, field),
-        summary.copy(reason = RejectionReason.WrongTypeSchemaVersion.label),
+        summary.copy(reason = WrongTypeSchemaVersion.label),
       ),
     )
 
@@ -125,13 +131,21 @@ object MessageFactory:
     choice(
       (
         toJsonWithNumField(msg, field),
-        summary.copy(device_id = null, reason = RejectionReason.WrongTypeDeviceId.label),
+        summary.copy(device_id = null, reason = WrongTypeDeviceId.label),
+      ),
+      (
+        toJsonWithNullField(msg, field),
+        summary.copy(device_id = null, reason = NotSetDeviceId.label),
+      ),
+      (
+        toJson(msg.copy(device_id = "    ")),
+        summary.copy(device_id = null, reason = NotSetDeviceId.label),
       ),
       (
         toJsonWithoutField(msg, field),
-        summary.copy(device_id = null, reason = RejectionReason.MissingDeviceId.label),
+        summary.copy(device_id = null, reason = MissingDeviceId.label),
       ),
-      (toJson(msg.copy(device_id = "potato")), summary.copy(reason = RejectionReason.UnknownDeviceId.label)),
+      (toJson(msg.copy(device_id = "potato")), summary.copy(reason = UnknownDeviceId.label)),
     )
   private def brokenSeq(msg: MessageDto, summary: MessageSummaryDto): (Array[Byte], MessageSummaryDto) =
     val field = "seq"
@@ -139,13 +153,17 @@ object MessageFactory:
     choice(
       (
         toJsonWithPotatoField(msg, field),
-        summary.copy(seq = null, reason = RejectionReason.WrongTypeSequence.label),
+        summary.copy(seq = null, reason = WrongTypeSequence.label),
+      ),
+      (
+        toJsonWithNullField(msg, field),
+        summary.copy(seq = null, reason = NotSetSequence.label),
       ),
       (
         toJsonWithoutField(msg, field),
-        summary.copy(seq = null, reason = RejectionReason.MissingSequence.label),
+        summary.copy(seq = null, reason = MissingSequence.label),
       ),
-      (toJson(msg.copy(seq = -1)), summary.copy(seq = "-1", reason = RejectionReason.OutOfRangeSequence.label)),
+      (toJson(msg.copy(seq = -1)), summary.copy(seq = "-1", reason = OutOfRangeSequence.label)),
     )
 
   private def brokenTs(
@@ -157,25 +175,37 @@ object MessageFactory:
     val field = "ts"
     val localDateTime = LocalDateTime.ofInstant(now, tz)
     val futureTs =
-      ZonedDateTime.ofInstant(now, tz).plus(5, ChronoUnit.YEARS).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+      DateTimeFormatter.ofPattern(TsFormat).format(ZonedDateTime.ofInstant(now, tz).plus(1, ChronoUnit.YEARS))
     val noOffsetTs = DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(LocalDateTime.now)
     val localTime = DateTimeFormatter.ISO_TIME.format(localDateTime)
 
     choice(
       (
         toJsonWithoutField(msg, field),
-        summary.copy(ts = null, expected_ts = null, reason = RejectionReason.MissingTimestamp.label),
+        summary.copy(ts = null, expected_ts = null, reason = MissingTimestamp.label),
+      ),
+      (
+        toJsonWithBooleanField(msg, field),
+        summary.copy(ts = null, expected_ts = null, reason = WrongTypeTimestamp.label),
+      ),
+      (
+        toJson(msg.copy(ts = null)),
+        summary.copy(ts = null, expected_ts = null, reason = NotSetTimestamp.label),
+      ),
+      (
+        toJson(msg.copy(ts = "   ")),
+        summary.copy(ts = null, expected_ts = null, reason = NotSetTimestamp.label),
       ),
       (
         toJson(msg.copy(ts = "gibberish")),
-        summary.copy(ts = "gibberish", expected_ts = null, reason = RejectionReason.UnparseableTimestamp.label),
+        summary.copy(ts = "gibberish", expected_ts = null, reason = UnparseableTimestamp.label),
       ),
       (
         toJson(msg.copy(ts = DateTimeFormatter.ISO_DATE.format(localDateTime))),
         summary.copy(
           ts = DateTimeFormatter.ISO_DATE.format(localDateTime),
           expected_ts = null,
-          reason = RejectionReason.UnparseableTimestamp.label,
+          reason = UnparseableTimestamp.label,
         ),
       ),
       (
@@ -183,20 +213,20 @@ object MessageFactory:
         summary.copy(
           ts = localTime,
           expected_ts = null,
-          reason = RejectionReason.UnparseableTimestamp.label,
+          reason = UnparseableTimestamp.label,
         ),
       ),
       (
         toJson(msg.copy(ts = "1")),
-        summary.copy(ts = "1", expected_ts = null, reason = RejectionReason.OutOfRangeTimestamp.label),
+        summary.copy(ts = "1", expected_ts = null, reason = OutOfRangeTimestamp.label),
       ),
       (
         toJson(msg.copy(ts = futureTs)),
-        summary.copy(ts = futureTs, expected_ts = null, reason = RejectionReason.OutOfRangeTimestamp.label),
+        summary.copy(ts = futureTs, expected_ts = null, reason = OutOfRangeTimestamp.label),
       ),
       (
         toJson(msg.copy(ts = noOffsetTs)),
-        summary.copy(ts = noOffsetTs, expected_ts = null, reason = RejectionReason.NoOffsetTimestamp.label),
+        summary.copy(ts = noOffsetTs, expected_ts = null, reason = UnparseableTimestamp.label),
       ),
     )
 
@@ -208,19 +238,19 @@ object MessageFactory:
     choice(
       (
         toJson(msg.copy(schema_version = -1, ts = "potato")),
-        summary.copy(reason = RejectionReason.UnsupportedSchemaVersion.label),
+        summary.copy(reason = UnsupportedSchemaVersion.label),
       ),
       (
         toJsonWithoutField(msg.copy(ts = "potato"), "seq"),
-        summary.copy(ts = "potato", expected_ts = null, reason = RejectionReason.MissingSequence.label),
+        summary.copy(ts = "potato", expected_ts = null, reason = MissingSequence.label),
       ),
       (
         toJsonWithoutField(msg.copy(measurement = invalidMeasurement(device.dType)), "ts"),
-        summary.copy(ts = null, expected_ts = null, reason = RejectionReason.MissingTimestamp.label),
+        summary.copy(ts = null, expected_ts = null, reason = MissingTimestamp.label),
       ),
       (
-        toJsonWithoutField(msg.copy(device_id = "=^.^=", measurement = invalidMeasurement(device.dType)), "ts"),
-        summary.copy(device_id = "=^.^=", ts = null, expected_ts = null, reason = RejectionReason.UnknownDeviceId.label),
+        toJson(msg.copy(device_id = "=^.^=", measurement = invalidMeasurement(device.dType))),
+        summary.copy(device_id = "=^.^=", ts = "hello", expected_ts = null, reason = UnknownDeviceId.label),
       ),
       (
         toJson(
@@ -235,7 +265,7 @@ object MessageFactory:
           device_id = "potato",
           ts = "tomato",
           expected_ts = null,
-          reason = RejectionReason.UnsupportedSchemaVersion.label,
+          reason = UnsupportedSchemaVersion.label,
         ),
       ),
     )
@@ -250,15 +280,19 @@ object MessageFactory:
     choice(
       (
         toJsonWithPotatoField(msg, field),
-        summary.copy(reason = RejectionReason.WrongTypeMeasurement.label),
+        summary.copy(reason = WrongTypeMeasurement.label),
       ),
       (
         toJsonWithoutField(msg, field),
-        summary.copy(reason = RejectionReason.MissingMeasurement.label),
+        summary.copy(reason = MissingMeasurement.label),
+      ),
+      (
+        toJsonWithNullField(msg, field),
+        summary.copy(reason = NotSetMeasurement.label),
       ),
       (
         toJson(msg.copy(measurement = invalidMeasurement(deviceType))),
-        summary.copy(reason = RejectionReason.OutOfRangeMeasurement.label),
+        summary.copy(reason = OutOfRangeMeasurement.label),
       ),
     )
 
@@ -268,54 +302,39 @@ object MessageFactory:
   private def toJson(msg: MessageDto): Array[Byte] = write(msg).getBytes(UTF_8)
 
   private def toJsonWithoutField(msg: MessageDto, field: String): Array[Byte] =
-    ujson.write(writeJs(msg).obj.remove(field)).getBytes(UTF_8)
+    val jsonMsg = writeJs(msg)
+    jsonMsg.obj.remove(field)
+    ujson.write(jsonMsg).getBytes(UTF_8)
 
   private def toJsonWithPotatoField(msg: MessageDto, field: String): Array[Byte] =
-    val js = writeJs(msg)
-    js.obj(field) = ujson.Str("potato")
-    ujson.write(js).getBytes(UTF_8)
+    val jsonMsg = writeJs(msg)
+    jsonMsg.obj(field) = ujson.Str("potato")
+    ujson.write(jsonMsg).getBytes(UTF_8)
+
+  private def toJsonWithNullField(msg: MessageDto, field: String): Array[Byte] =
+    val jsonMsg = writeJs(msg)
+    jsonMsg.obj(field) = ujson.Null
+    ujson.write(jsonMsg).getBytes(UTF_8)
 
   private def toJsonWithNumField(msg: MessageDto, field: String): Array[Byte] =
-    val js = writeJs(msg)
-    js.obj(field) = ujson.Num(5)
-    ujson.write(js).getBytes(UTF_8)
+    val jsonMsg = writeJs(msg)
+    jsonMsg.obj(field) = ujson.Num(5)
+    ujson.write(jsonMsg).getBytes(UTF_8)
+
+  private def toJsonWithBooleanField(msg: MessageDto, field: String): Array[Byte] =
+    val jsonMsg = writeJs(msg)
+    jsonMsg.obj(field) = ujson.Bool(true)
+    ujson.write(jsonMsg).getBytes(UTF_8)
 
   private def validTimestamp(now: Instant, tz: ZoneId): String =
     Random.nextInt(3) match
       case 0 => now.toString
       case 1 => now.getEpochSecond.toString
-      case 2 => DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(now.atZone(tz))
+      case 2 => DateTimeFormatter.ofPattern(TsFormat).format(now.atZone(tz))
 
   private def validMeasurement(deviceType: DeviceType): Float =
-    val minInclusive: Float = deviceType match
-      case Temperature          => -40
-      case ElectromagneticField => 0.01f
-      case Ion                  => 10
-      case Sound                => 20
-      case GeigerCounter        => 0.02f
-
-    val maxExclusive: Float = deviceType match
-      case Temperature          => 85
-      case ElectromagneticField => 100
-      case Ion                  => 2_000_000
-      case Sound                => 120
-      case GeigerCounter        => 5
-
-    Random.between(minInclusive, maxExclusive)
-
-  private type Bounds = (Float, Float)
-
-  private val invalidRanges: Map[DeviceType, (Bounds, Bounds)] =
-    Map(
-      Temperature -> ((-100f, -40f), (85f, 100f)),
-      ElectromagneticField -> ((-5f, 0.01f), (100f, 500f)),
-      Ion -> ((-5f, 10f), (2_000_000f, 5_000_000f)),
-      Sound -> ((-5f, 20f), (120f, 250f)),
-      GeigerCounter -> ((-5f, 0.02f), (5f, 36f)),
-    )
+    Random.between(deviceType.interval.minInc, deviceType.interval.maxInc)
 
   private def invalidMeasurement(deviceType: DeviceType): Float =
-    val (lo, hi) = invalidRanges(deviceType)
-    val choice = if Random.nextBoolean() then lo else hi
-
-    Random.between(choice._1, choice._2)
+    if Random.nextBoolean() then Random.between(Float.MinValue, deviceType.interval.minInc)
+    else Random.between(Math.nextUp(deviceType.interval.maxInc), Float.MaxValue)

@@ -1,13 +1,17 @@
 package dev.eldritchstalker.pipeline.bronze
 
 import com.typesafe.scalalogging.LazyLogging
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.CouldNotInsert
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.IdleExceeded
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.LostMqttConn
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.TotalDurationExceeded
+import dev.eldritchstalker.pipeline.bronze.kit.RunSummary
 import dev.eldritchstalker.pipeline.bronze.source.MqttSubscriber
 import dev.eldritchstalker.pipeline.config.IngestionConfig
-import dev.eldritchstalker.pipeline.domain.{AuditDb, BronzeDb, CauseOfDemise, IngestionTrouble, RunSummary}
-import dev.eldritchstalker.pipeline.domain.CauseOfDemise.CouldNotInsert
-import dev.eldritchstalker.pipeline.domain.CauseOfDemise.IdleExceeded
-import dev.eldritchstalker.pipeline.domain.CauseOfDemise.LostMqttConn
-import dev.eldritchstalker.pipeline.domain.CauseOfDemise.TotalDurationExceeded
+import dev.eldritchstalker.pipeline.domain.AuditDb
+import dev.eldritchstalker.pipeline.domain.BronzeDb
+import dev.eldritchstalker.pipeline.domain.IngestionTrouble
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
 import org.eclipse.paho.client.mqttv3.MqttCallback
 import org.eclipse.paho.client.mqttv3.MqttMessage
@@ -19,6 +23,7 @@ import pureconfig.ConfigSource
 
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.Instant
+import java.util.Date
 import java.util.concurrent.atomic.AtomicLong
 import scala.concurrent.Await
 import scala.concurrent.Promise
@@ -41,7 +46,7 @@ object Ingest extends LazyLogging:
     def isTerminated: Boolean = termination.isCompleted
     def terminatedBy: CauseOfDemise = termination.future.value.flatMap(_.toOption).getOrElse(IdleExceeded)
 
-  private val AllSensors = "sensors/#" 
+  private val AllSensors = "sensors/#"
 
   def run(): Either[IngestionTrouble, RunSummary] =
     val state = State()
@@ -102,9 +107,9 @@ object Ingest extends LazyLogging:
               .getCollection(BronzeDb.RawCollectionName)
               .insertOne(
                 Document(
-                  "batchId" -> BsonInt64(-1L),
+                  "batch_id" -> BsonInt64(-1L),
                   "topic" -> topic,
-                  "receivedAt" -> Instant.now().toEpochMilli,
+                  "received_at" -> Instant.now().toEpochMilli,
                   "payload" -> String(message.getPayload, UTF_8),
                 ),
               )
@@ -186,7 +191,8 @@ object Ingest extends LazyLogging:
           .getCollection(AuditDb.IngestionCollectionName)
           .insertOne(
             Document(
-              "batchId" -> -1L,
+              "batch_id" -> -1L,
+              "insert_ts" -> Date.from(Instant.now()),
               "received" -> state.counterReceived.get(),
               "inserted" -> state.counterInserted.get(),
               "termination" -> state.terminatedBy.label,

@@ -30,9 +30,59 @@ services:
     env_file:
       - .env
     ports:
-      - "27017:27017"
+      - "27017:27017"  
+  flyway_silver:
+    image: flyway/flyway:13.12.2-alpine 
+    profiles: ["upgrade"]
+    depends_on:
+      - postgres
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/stalking
+      FLYWAY_USER: migrator
+      FLYWAY_PASSWORD: ${MIGRATOR_PASSWORD}
+      FLYWAY_DEFAULT_SCHEMA: silver
+      FLYWAY_TABLE: flyway_schema_history
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+    volumes:
+      - ./infrastructure/flyway/silver:/flyway/sql:ro
+    command: migrate
+  spark-job:
+    image: apache/spark:4.1.4
+    profiles: ["dev"]
+    volumes: 
+      - ./pipeline/target/scala-3.3.8/eldritch-stalker.jar:/opt/app/job.jar:ro
+      - ./config/iot-devices-fleet.json:/opt/app/iot-devices-fleet.json:ro
+    mem_limit: 3g
+    env_file: .env
+    entrypoint:  
+      - /opt/spark/bin/spark-submit
+      - --master 
+      - local[*]
+      - --driver-memory 
+      - 2g 
+      - --class 
+      - dev.eldritchstalker.pipeline.EldritchStalker
+      - /opt/app/job.jar
+    command: []
+  spark-shell:
+    image: apache/spark:4.1.4
+    profiles: ["dev"]
+    mem_limit: 3g
+    stdin_open: true
+    tty: true
+    env_file: .env
+    environment:
+      HOME: /tmp
+      JAVA_TOOL_OPTIONS: -Duser.home=/tmp
+    entrypoint:
+      - /opt/spark/bin/spark-shell
+    command:
+      - --master
+      - local[*]
+      - --driver-memory
+      - 2g
 
 volumes:
   mosquitto_data:
   postgres_data:
-  mongo_data:  
+  mongo_data:   

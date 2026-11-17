@@ -1,4 +1,4 @@
-package dev.eldritchstalker.entropynator.config
+package dev.eldritchstalker.devicerino
 
 import upickle.ReadWriter
 
