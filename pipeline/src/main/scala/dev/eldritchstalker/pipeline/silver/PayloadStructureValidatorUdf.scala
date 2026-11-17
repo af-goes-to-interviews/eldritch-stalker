@@ -1,29 +1,11 @@
 package dev.eldritchstalker.pipeline.silver
 
 import com.fasterxml.jackson.core.JacksonException
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.databind.{ DeserializationFeature, JsonNode, ObjectMapper }
 import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.pipeline.domain.RealityCheckRejectionReason.UnsupportedSchemaVersion
-import dev.eldritchstalker.pipeline.domain.RejectionReason
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.MalformedPayload
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.MissingDeviceId
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.MissingMeasurement
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.MissingSchemaVersion
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.MissingSequence
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.MissingTimestamp
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.NotSetDeviceId
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.NotSetMeasurement
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.NotSetSchemaVersion
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.NotSetSequence
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.NotSetTimestamp
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.WrongTypeDeviceId
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.WrongTypeMeasurement
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.WrongTypeSchemaVersion
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.WrongTypeSequence
-import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.WrongTypeTimestamp
+import dev.eldritchstalker.pipeline.domain.{ RejectionReason, StructuralRejectionReason }
+import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.*
 
 object PayloadStructureValidatorUdf extends LazyLogging:
   private val schemaVersionSpec = FieldSpec(

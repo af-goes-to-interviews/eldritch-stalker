@@ -71,6 +71,118 @@ _3_ scripts
 mosquitto: 2 users created in setup.sh + acl + tls
 dbs: non-superuser users for pipeline + migrator
 
+- e2e testing with Entropynator: 
+1) clean dbs 
+.editor
+db.summary.deleteMany({});
+db.getSiblingDB("audit").ingestion_audit.deleteMany({});
+db.getSiblingDB("audit").transformation_audit.deleteMany({});
+db.getSiblingDB("dlq").rejected.deleteMany({}) ;
+db.getSiblingDB("bronze").raw_messages.deleteMany({});
+ctrl+d
+
+truncate silver.measurements;
+truncate silver.staging_measurements;
+
+2) run Entropynator, leave it running for a couple minutes
+
+3) run ingest 
+2026-11-17 18:13:20 [main] INFO  d.e.pipeline.bronze.Ingest$ - Finished processing messages. Got 500 messages and inserted 500
+
+4) run transform 
+26/11/17 16:14:32 INFO Transform$: Finished stage: transformation, summary=batchId=-1, countRaw=500, countInvalidStructure=131, countInvalidDomain=145
+
+5) check the results!
+db.getSiblingDB("audit").ingestion_audit.findOne()
+{
+  _id: ObjectId('6afc7d20d3aa24e750e36dbb'),
+  batch_id: Long('-1'),
+  insert_ts: ISODate('2026-11-17T16:13:20.887Z'),
+  received: Long('500'),
+  inserted: Long('500'),
+  termination: 'idle_exceeded',
+  cause: ''
+}
+
+db.getSiblingDB("audit").transformation_audit.findOne()
+{
+  _id: ObjectId('6afc7d6855af237173841075'),
+  batch_id: Long('-1'),
+  insert_ts: ISODate('2026-11-17T16:14:32.827Z'),
+  count_raw: Long('500'),
+  count_invalid_struct: Long('131'),
+  count_invalid_domain: Long('145')
+}
+
+db.getSiblingDB("dlq").rejected.countDocuments({})
+276
+
+db.getSiblingDB("bronze").raw_messages.countDocuments({})
+500
+
+select count(*) from silver.measurements;
+250
+
+6) use entropynator's summary
+docker cp /tmp/entropynator/summary_113_1794913280094.json  eldritch-stalker-mongo-1:/tmp/summary.json
+docker exec eldritch-stalker-mongo-1 mongoimport \
+  --db=test \
+  --collection=summary \
+  --file=/tmp/summary.json \
+  --jsonArray \
+  --username=ghostbusters \
+  --password=a123 \
+  --authenticationDatabase=admin
+
+db.summary.aggregate([{$group: {_id: "$outcome", count: {$sum: 1}}}])
+[ { _id: 'ACCEPTED', count: 308 }, { _id: 'REJECTED', count: 192 } ]
+
+db.summary.aggregate({$match: {outcome: "REJECTED"}},{$group: {_id: "$reason", count: {$sum: 1}}}, {$sort: {_id_: -1}})
+[
+  { _id: 'NOT_SET_SEQUENCE', count: 1 },
+  { _id: 'NOT_SET_TIMESTAMP', count: 13 },
+  { _id: 'MISSING_SEQUENCE', count: 5 },
+  { _id: 'WRONG_TYPE_TIMESTAMP', count: 8 },
+  { _id: 'OUT_OF_RANGE_SEQUENCE', count: 3 },
+  { _id: 'MISSING_TIMESTAMP', count: 10 },
+  { _id: 'NOT_SET_DEVICE_ID', count: 9 },
+  { _id: 'UNPARSEABLE_TIMESTAMP', count: 25 },
+  { _id: 'MISSING_SCHEMA_VERSION', count: 4 },
+  { _id: 'UNSUPPORTED_SCHEMA_VERSION', count: 12 },
+  { _id: 'NOT_SET_MEASUREMENT', count: 12 },
+  { _id: 'WRONG_TYPE_SCHEMA_VERSION', count: 6 },
+  { _id: 'WRONG_TYPE_DEVICE_ID', count: 3 },
+  { _id: 'NOT_SET_SCHEMA_VERSION', count: 4 },
+  { _id: 'UNKNOWN_DEVICE_ID', count: 7 },
+  { _id: 'OUT_OF_RANGE_MEASUREMENT', count: 14 },
+  { _id: 'MISSING_MEASUREMENT', count: 8 },
+  { _id: 'WRONG_TYPE_SEQUENCE', count: 6 },
+  { _id: 'WRONG_TYPE_MEASUREMENT', count: 10 },
+  { _id: 'MALFORMED_PAYLOAD', count: 20 }
+  { _id: 'OUT_OF_RANGE_TIMESTAMP', count: 12 }
+]
+
+db.getSiblingDB("dlq").rejected.aggregate({ $group: {_id: "$rejection_reason", count: {$sum: 1}}}, {$sort: {_id_: -1}})
+[
+  { _id: 'WRONG_TYPE_TIMESTAMP', count: 8 },
+  { _id: 'UNKNOWN_DEVICE_ID', count: 6 },
+  { _id: 'WRONG_TYPE_SEQUENCE', count: 6 },
+  { _id: 'NOT_SET_SCHEMA_VERSION', count: 4 },
+  { _id: 'UNSUPPORTED_SCHEMA_VERSION', count: 12 },
+  { _id: 'NOT_SET_SEQUENCE', count: 1 },
+  { _id: 'OUT_OF_RANGE_TIMESTAMP', count: 7 },
+  { _id: 'UNPARSEABLE_TIMESTAMP', count: 124 },
+  { _id: 'WRONG_TYPE_MEASUREMENT', count: 10 },
+  { _id: 'WRONG_TYPE_DEVICE_ID', count: 3 },
+  { _id: 'WRONG_TYPE_SCHEMA_VERSION', count: 6 },
+  { _id: 'OUT_OF_RANGE_SEQUENCE', count: 3 },
+  { _id: 'NOT_SET_DEVICE_ID', count: 9 },
+  { _id: 'NOT_SET_MEASUREMENT', count: 12 },
+  { _id: 'MALFORMED_PAYLOAD', count: 47 },
+  { _id: 'NOT_SET_TIMESTAMP', count: 13 },
+  { _id: 'OUT_OF_RANGE_MEASUREMENT', count: 5 }
+]
+
 -----------
 _3_ misc notes
 

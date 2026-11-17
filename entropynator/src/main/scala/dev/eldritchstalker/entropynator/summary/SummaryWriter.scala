@@ -28,5 +28,5 @@ object SummaryWriter:
   def write(): Unit =
     Files.write(
       homeDir.resolve(s"summary_${summaries.size}_${Instant.now.toEpochMilli.toString}.json"),
-      upickle.write(SummaryDto(summaries.asScala.toList)).getBytes(UTF_8),
+      upickle.write(SummaryDto(summaries.asScala.toList).messages).getBytes(UTF_8),
     )
