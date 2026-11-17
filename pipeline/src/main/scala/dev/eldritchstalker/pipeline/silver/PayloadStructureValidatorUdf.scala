@@ -85,7 +85,7 @@ object PayloadStructureValidatorUdf extends LazyLogging:
                 case Some(specs) => specs.iterator.flatMap(spec => checkStructure(spec, root)).nextOption()
       catch
         case e: JacksonException =>
-          logger.error(s"Trouble validating payload $payload", e)
+          logger.warn(s"Trouble validating payload $payload: ${e.getMessage}")
           Some(MalformedPayload)
 
   private def checkStructure(spec: FieldSpec, tree: JsonNode): Option[StructuralRejectionReason] =

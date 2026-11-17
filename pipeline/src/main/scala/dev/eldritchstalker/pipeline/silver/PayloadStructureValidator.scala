@@ -4,7 +4,10 @@ import dev.eldritchstalker.pipeline.domain.JsonSchemas
 import dev.eldritchstalker.pipeline.silver.kit.ValidationResult
 import org.apache.spark.sql.DataFrame
 import org.apache.spark.sql.api.java.UDF1
-import org.apache.spark.sql.functions.{col, current_timestamp, from_json, udf}
+import org.apache.spark.sql.functions.col
+import org.apache.spark.sql.functions.current_timestamp
+import org.apache.spark.sql.functions.from_json
+import org.apache.spark.sql.functions.udf
 import org.apache.spark.sql.types.DataTypes
 
 object PayloadStructureValidator:

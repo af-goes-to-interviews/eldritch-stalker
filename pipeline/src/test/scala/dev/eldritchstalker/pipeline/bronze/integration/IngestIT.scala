@@ -1,4 +1,4 @@
-package dev.eldritchstalker.pipeline.integration
+package dev.eldritchstalker.pipeline.bronze.integration
 
 import com.dimafeng.testcontainers.GenericContainer
 import com.dimafeng.testcontainers.MongoDBContainer
@@ -9,6 +9,7 @@ import dev.eldritchstalker.pipeline.bronze.Ingest
 import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise
 import dev.eldritchstalker.pipeline.domain.AuditDb
 import dev.eldritchstalker.pipeline.domain.BronzeDb
+import munit.FunSuite
 import org.eclipse.paho.client.mqttv3.MqttClient
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions
 import org.eclipse.paho.client.mqttv3.MqttMessage
@@ -30,39 +31,16 @@ import CauseOfDemise.IdleExceeded
 import CauseOfDemise.LostMqttConn
 import CauseOfDemise.TotalDurationExceeded
 
-class IngestIT extends munit.FunSuite with TestContainersForEach:
+class IngestIT extends FunSuite with TestContainersForEach:
 
   override type Containers = MongoDBContainer and GenericContainer
 
-  override def startContainers(): Containers =
-    val mongo = MongoDBContainer.Def(DockerImageName.parse("mongo:9.0-resolute")).start()
-    val mosquitto = GenericContainer
-      .Def(
-        dockerImage = "eclipse-mosquitto:2",
-        exposedPorts = Seq(1883),
-        command = Seq("mosquitto", "-c", "/mosquitto-no-auth.conf"),
-        waitStrategy = Wait.forListeningPort(),
-      )
-      .start()
-    mongo `and` mosquitto
-
-  override def afterContainersStart(containers: Containers): Unit =
-    super.afterContainersStart(containers)
-    containers match
-      case mongo `and` mosquitto =>
-        sys.props("mongo.connection-str") = s"mongodb://${mongo.host}:${mongo.mappedPort(27017)}/?directConnection=true"
-        sys.props("mqtt.server-uri") = s"tcp://${mosquitto.host}:${mosquitto.mappedPort(1883)}"
-        sys.props("mqtt.auth.ca-cert") = "/tmp"
-        sys.props("ingestion.max-idle-duration") = "2"
-        sys.props("ingestion.max-total-duration") = "60"
-        ConfigFactory.invalidateCaches()
-
-  test("Ingest - everything configured, 50 published messages - every message lands in bronze, run() returns Right"):
+  test("Everything configured, 50 published messages -> every message lands in bronze, success"):
     withContainers:
-      case mongo `and` mosquitto =>
+      case mongo and mosquitto =>
         publishRetained(mosquitto, 50, i => s"""{"potato":$i}""")
         Ingest.run() match
-          case Left(t)       => fail("Expected success")
+          case Left(t)       => fail(s"Expected success, got ${t.msg} instead")
           case Right(result) =>
             assertEquals(result.causeOfDemise, IdleExceeded)
             assertEquals(result.countMsgsReceived, 50L)
@@ -70,9 +48,9 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
         withRaw(mongo)(raw => assertEquals(await(raw.countDocuments().toFuture()), 50L))
         checkAudit(mongo, 50L, 50L, IdleExceeded)
 
-  test("Ingest - payload with special characters - UTF-8 payload is stored verbatim, and metadata is correct"):
+  test("Payload with special characters -> UTF-8 payload is stored verbatim, and metadata is correct"):
     withContainers:
-      case mongo `and` mosquitto =>
+      case mongo and mosquitto =>
         val sent = """{"ăăă":  21.50,  "unit":"°C", "ts": -1}"""
         publishRetained(mosquitto, 1, _ => sent)
         Ingest.run() match
@@ -86,9 +64,9 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
             doc.get("batch_id").map(_.asInt64().getValue).contains(-1L),
           ) // TODO update this when you get the ID from Airflow
 
-  test("Ingest - config with mistyped mongodb connect str - failure"):
+  test("Config with mistyped mongodb connect str -> failure"):
     withContainers:
-      case mongo `and` mosquitto =>
+      case mongo and mosquitto =>
         sys.props("mongo.connection-str") =
           s"mongoxdb://${mongo.host}:${mongo.mappedPort(27017)}/?directConnection=true"
         ConfigFactory.invalidateCaches()
@@ -97,9 +75,9 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
             assert(trouble.msg.contains("Could not complete step: ingestion - get MongoDB client ready"))
           case Right(summary) => fail("Expected failure")
 
-  test("Ingest - config with mistyped mqtt server uri - failure"):
+  test("Config with mistyped mqtt server uri -> failure"):
     withContainers:
-      case mongo `and` mosquitto =>
+      case mongo and mosquitto =>
         sys.props("mqtt.server-uri") = s"xtcp://${mosquitto.host}:${mosquitto.mappedPort(1883)}"
         ConfigFactory.invalidateCaches()
         Ingest.run() match
@@ -107,9 +85,9 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
             assert(trouble.msg.contains("Could not complete step: ingestion - get mqtt client ready"))
           case Right(summary) => fail("Expected failure")
 
-  test("Ingest - config with 3s max total duration - success with cause max duration exceeded"):
+  test("Config with 3s max total duration -> success with cause max duration exceeded"):
     withContainers:
-      case mongo `and` mosquitto =>
+      case mongo and mosquitto =>
         sys.props("ingestion.max-idle-duration") = "5"
         sys.props("ingestion.max-total-duration") = "3"
         ConfigFactory.invalidateCaches()
@@ -124,9 +102,9 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
             case None      => fail("Expected termination field in audit"),
         )
 
-  test("Ingest - mongo exception on insert - success result with mismatched received/inserted counts"):
+  test("Mongo exception on insert -> success result with mismatched received/inserted counts"):
     withContainers:
-      case mongo `and` mosquitto =>
+      case mongo and mosquitto =>
         withRaw(mongo): raw =>
           await(raw.createIndex(Indexes.ascending("payload"), IndexOptions().unique(true)).toFuture())
           await(raw.insertOne(Document("payload" -> "tomato")).toFuture())
@@ -149,9 +127,9 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
             ),
           )
 
-  test("Ingest - mongo exception on insert of non-retained msg - msg redelivered, gets inserted"):
+  test("Mongo exception on insert of non-retained msg -> msg redelivered, gets inserted"):
     withContainers:
-      case mongo `and` mosquitto =>
+      case mongo and mosquitto =>
         createSession(mosquitto)
         withRaw(mongo): raw =>
           await(raw.createIndex(Indexes.ascending("payload"), IndexOptions().unique(true)).toFuture())
@@ -167,9 +145,9 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
         withRaw(mongo)(raw => assertEquals(await(raw.countDocuments().toFuture()), 1L, "inserted msgs"))
         withAudit(mongo)(audit => assertEquals(await(audit.countDocuments().toFuture()), 2L, "audit"))
 
-  test("Ingest - mosquitto is killed mid-run - success result with mqtt reason"):
+  test("Mosquitto is killed mid-run -> success result with mqtt reason"):
     withContainers:
-      case mongo `and` mosquitto =>
+      case mongo and mosquitto =>
         sys.props("ingestion.max-idle-duration") = "30"
         sys.props("ingestion.max-total-duration") = "30"
         ConfigFactory.invalidateCaches()
@@ -181,9 +159,9 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
         await(killer)
         checkAudit(mongo, 0L, 0L, LostMqttConn(RuntimeException("Connection lost")))
 
-  test("Ingest - mongo is killed mid-run - success result with mongo reason"):
+  test("Mongo is killed mid-run -> success result with mongo reason"):
     withContainers:
-      case mongo `and` mosquitto =>
+      case mongo and mosquitto =>
         sys.props("mongo.connection-str") =
           s"mongodb://${mongo.host}:${mongo.mappedPort(27017)}/?directConnection=true&serverSelectionTimeoutMS=2000"
         sys.props("ingestion.max-idle-duration") = "30"
@@ -202,6 +180,33 @@ class IngestIT extends munit.FunSuite with TestContainersForEach:
             assertEquals(summary.countMsgsInserted, 3L)
             assertEquals(summary.countMsgsReceived, 4L)
         await(killer)
+
+  override def startContainers(): Containers =
+    System.setProperty("MQTT_PIPELINE_USR", "")
+    System.setProperty("MQTT_PIPELINE_PSWD", "")
+    System.setProperty("PIPELINE_PASSWORD", "")
+
+    val mongo = MongoDBContainer.Def(DockerImageName.parse("mongo:9.0-resolute")).start()
+    val mosquitto = GenericContainer
+      .Def(
+        dockerImage = "eclipse-mosquitto:2",
+        exposedPorts = Seq(1883),
+        command = Seq("mosquitto", "-c", "/mosquitto-no-auth.conf"),
+        waitStrategy = Wait.forListeningPort(),
+      )
+      .start()
+    mongo and mosquitto
+
+  override def afterContainersStart(containers: Containers): Unit =
+    super.afterContainersStart(containers)
+    containers match
+      case mongo and mosquitto =>
+        sys.props("mongo.connection-str") = s"mongodb://${mongo.host}:${mongo.mappedPort(27017)}/?directConnection=true"
+        sys.props("mqtt.server-uri") = s"tcp://${mosquitto.host}:${mosquitto.mappedPort(1883)}"
+        sys.props("mqtt.auth.ca-cert") = "/tmp"
+        sys.props("ingestion.max-idle-duration") = "2"
+        sys.props("ingestion.max-total-duration") = "60"
+        ConfigFactory.invalidateCaches()
 
   private def publishRetained(mosquitto: GenericContainer, n: Int, payload: Int => String): Unit =
     publishMsg(mosquitto, true, n, payload)

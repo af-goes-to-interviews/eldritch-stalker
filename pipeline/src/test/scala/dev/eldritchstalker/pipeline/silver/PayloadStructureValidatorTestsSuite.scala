@@ -2,7 +2,8 @@ package dev.eldritchstalker.pipeline.silver
 
 import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.MalformedPayload
 import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.WrongTypeMeasurement
-import dev.eldritchstalker.pipeline.silver.kit.{ BaseDfTestsSuite, ValidationResult }
+import dev.eldritchstalker.pipeline.silver.kit.BaseDfTestsSuite
+import dev.eldritchstalker.pipeline.silver.kit.ValidationResult
 import org.apache.spark.sql.functions.col
 
 class PayloadStructureValidatorTestsSuite extends BaseDfTestsSuite:

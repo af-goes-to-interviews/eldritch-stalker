@@ -2,11 +2,12 @@ package dev.eldritchstalker.pipeline.silver
 
 import dev.eldritchstalker.pipeline.config.Mongo
 import dev.eldritchstalker.pipeline.domain.DlqDb
+import org.apache.spark.sql.DataFrame
+import org.apache.spark.sql.SaveMode
 import org.apache.spark.sql.functions.*
-import org.apache.spark.sql.{ DataFrame, SaveMode }
 
 object RejectionHandler:
-  def persistDlq(mongo: Mongo, structuralRejections: DataFrame, domainRejections: DataFrame): Unit =
+  def persistDlq(cfg: Mongo, structuralRejections: DataFrame, domainRejections: DataFrame): Unit =
     val df = structuralRejections
       .unionByName(domainRejections, allowMissingColumns = true)
       .select(
@@ -19,7 +20,7 @@ object RejectionHandler:
     df.write
       .format("mongodb")
       .mode(SaveMode.Append)
-      .option("connection.uri", mongo.connectionStr)
+      .option("connection.uri", cfg.connectionStr)
       .option("database", DlqDb.Name)
       .option("collection", DlqDb.RejectedCollectionName)
       .option("operation_type", "replace")

@@ -1,7 +1,12 @@
 package dev.eldritchstalker.pipeline.bronze
 
 import com.typesafe.scalalogging.LazyLogging
-import dev.eldritchstalker.pipeline.bronze.kit.{CauseOfDemise, RunSummary}
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.CouldNotInsert
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.IdleExceeded
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.LostMqttConn
+import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.TotalDurationExceeded
+import dev.eldritchstalker.pipeline.bronze.kit.RunSummary
 import dev.eldritchstalker.pipeline.bronze.source.MqttSubscriber
 import dev.eldritchstalker.pipeline.config.IngestionConfig
 import dev.eldritchstalker.pipeline.domain.AuditDb
@@ -18,18 +23,13 @@ import pureconfig.ConfigSource
 
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.Instant
+import java.util.Date
 import java.util.concurrent.atomic.AtomicLong
 import scala.concurrent.Await
 import scala.concurrent.Promise
 import scala.concurrent.duration.DurationInt
 import scala.util.Success
 import scala.util.control.NonFatal
-import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.CouldNotInsert
-import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.IdleExceeded
-import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.LostMqttConn
-import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise.TotalDurationExceeded
-
-import java.util.Date
 
 object Ingest extends LazyLogging:
   private case class Outsiders(mqttClient: MqttSubscriber, mongoClient: MongoClient)

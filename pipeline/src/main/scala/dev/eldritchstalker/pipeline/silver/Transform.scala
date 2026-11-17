@@ -3,10 +3,11 @@ package dev.eldritchstalker.pipeline.silver
 import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.devicerino.FleetRegistryOps
 import dev.eldritchstalker.pipeline.config.TransformationConfig
-import dev.eldritchstalker.pipeline.domain.{BronzeDb, JsonSchemas, TransformationTrouble}
-import dev.eldritchstalker.pipeline.silver.Transform.withLogging
+import dev.eldritchstalker.pipeline.domain.JsonSchemas
+import dev.eldritchstalker.pipeline.domain.TransformationTrouble
 import dev.eldritchstalker.pipeline.silver.kit.RunSummary
-import org.apache.spark.sql.{Row, SparkSession}
+import org.apache.spark.sql.Row
+import org.apache.spark.sql.SparkSession
 import pureconfig.ConfigSource
 
 import java.nio.file.Path
@@ -16,16 +17,15 @@ import scala.util.control.NonFatal
 
 object Transform extends LazyLogging:
 
-  private val FleetRegistryFileLoc = "/opt/app/iot-devices-fleet.json"
-
-  def run(): Either[TransformationTrouble, Unit] =
+  def run(): Either[TransformationTrouble, RunSummary] =
     logger.info("Starting stage: transformation")
 
-    FleetRegistryOps.load(Path.of(FleetRegistryFileLoc)) match
+    val cfg = ConfigSource.default.loadOrThrow[TransformationConfig]
+    logger.info(s"Loaded configuration $cfg")
+
+    FleetRegistryOps.load(Path.of(cfg.transformation.devicesConfigPath)) match
       case Left(problem)     => Left(TransformationTrouble(problem.message))
       case Right(devicesCfg) =>
-        val cfg = ConfigSource.default.loadOrThrow[TransformationConfig]
-        logger.info(s"Loaded configuration $cfg")
 
         Using.resource(
           SparkSession
@@ -35,53 +35,31 @@ object Transform extends LazyLogging:
             .getOrCreate(),
         ): spark =>
           for
-            raw <- withLogging("")(RawHandler.load(spark, cfg.mongo))
-            structureCheckResult <- withLogging("validation of structural constraints")(PayloadStructureValidator.run(raw))
+            raw <- withLogging("load raw messages")(RawHandler.load(spark, cfg.mongo))
+            structureCheckResult <- withLogging("validation of structural constraints")(
+              PayloadStructureValidator.run(raw),
+            )
             deduplicated <- withLogging("intra-batch deduplication")(Deduplicator.run(structureCheckResult.valid))
             domainCheckResult <- withLogging("validation of domain constraints")(
               PayloadDomainValidator.run(
                 spark.createDataFrame(devicesCfg.toRows.map(Row.fromTuple).asJava, JsonSchemas.deviceCfgSchema),
                 deduplicated,
-              )
+              ),
             )
             _ <- withLogging("save to staging")(StagingHandler.save(cfg.postgresql, domainCheckResult.valid))
             _ <- withLogging("merge staging into final")(StagingHandler.merge(cfg.postgresql))
-            _ <- withLogging("persist rejected to DLQ")(RejectionHandler.persistDlq(cfg.mongo, structureCheckResult.invalid, domainCheckResult.invalid))
-            _ = AuditHandler.persist(cfg.mongo, RunSummary(-1L, raw.count(), structureCheckResult.invalid.count(), domainCheckResult.invalid.count()))
-            _ = logger.info("Finished stage: transformation")
-          yield Right(())
-
-//          val raw = spark.read
-//            .format("mongodb")
-//            .option("connection.uri", cfg.mongo.connectionStr)
-//            .option("database", BronzeDb.Name)
-//            .option("collection", BronzeDb.RawCollectionName)
-//            .option(
-//              "aggregation.pipeline",
-//              """{"$match": {"batch_id": -1}}""",
-//            ) // TODO: replace -1 with batchId from Airflow
-//            .schema(JsonSchemas.msgSchema)
-//            .load()
-
-//          val (validStructure, invalidStructure) =
-//            withLogging("validation of structural constraints")(PayloadStructureValidator.run(raw))
-//          val deduplicated = withLogging("intra-batch deduplication")(Deduplicator.run(validStructure))
-//          val (valid, invalid) = withLogging("validation of domain constraints")(
-//            PayloadDomainValidator.run(
-//              spark.createDataFrame(devicesCfg.toRows.map(Row.fromTuple).asJava, JsonSchemas.deviceCfgSchema),
-//              deduplicated,
-//            ),
-//          )
-
-//          withLogging("save to staging")(StagingHandler.save(cfg.postgresql, valid))
-//          withLogging("merge staging into final")(StagingHandler.merge(cfg.postgresql))
-//
-//          withLogging("persist rejected to DLQ")(RejectionHandler.persistDlq(cfg.mongo, invalidStructure, invalid))
-
-//          AuditHandler.persist(cfg.mongo, RunSummary(-1L, raw.count(), invalidStructure.count(), invalid.count()))
-
-//          logger.info("Finished stage: transformation")
-//          Right(())
+            _ <- withLogging("persist rejected to DLQ")(
+              RejectionHandler.persistDlq(cfg.mongo, structureCheckResult.invalid, domainCheckResult.invalid),
+            )
+            summary = RunSummary(
+              -1L,
+              raw.count(),
+              structureCheckResult.invalid.count(),
+              domainCheckResult.invalid.count(),
+            )
+            _ = AuditHandler.persist(cfg.mongo, summary)
+            _ = logger.info(s"Finished stage: transformation, summary=$summary")
+          yield summary
 
   private def withLogging[A](step: String)(doing: => A): Either[TransformationTrouble, A] =
     try

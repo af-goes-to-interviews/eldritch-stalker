@@ -4,7 +4,9 @@ import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.pipeline.config.Mongo
 import dev.eldritchstalker.pipeline.domain.AuditDb
 import dev.eldritchstalker.pipeline.silver.kit.RunSummary
-import org.mongodb.scala.{ Document, MongoClient, ObservableFuture }
+import org.mongodb.scala.Document
+import org.mongodb.scala.MongoClient
+import org.mongodb.scala.ObservableFuture
 
 import java.time.Instant
 import java.util.Date

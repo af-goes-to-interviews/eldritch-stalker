@@ -61,7 +61,7 @@ _2_ docs
 - [ ] limitations: mosquitto config max_queued_messages = 1000 - the subscribers connect every 3 minutes, but if the number of devices gets very very big and the 3 minutes becomes something larger, that number should also be incresead (super-ok for now), or use a queue (e.g. Kafka)
 - [ ] limitations: add/remove/update device configuration not supported - sha-256 will be logged in both entropynator and pipeline/transform, but there's no automatic detection
 - [ ] idempotent writes (in case of airflow retry): silver writes the df to a staging table, then the "simple non-spark" pg connectors does a "merge on conflict do nothing" to the "real silver table" -> getting rid of inter-batch duplicates, as well
-
+- [ ] limitations: deduplication happens between structure and domain validations, so if a message is emitted multiple times with the same device ID and sequence, sometimes with a valid payload, sometimes with an invalid one, there's no guarantee that deduplication will leave behind a valid one (ordering by ingestion_ts and string payload)
 
 _3_ scripts
 - [ ] setup.sh with everything

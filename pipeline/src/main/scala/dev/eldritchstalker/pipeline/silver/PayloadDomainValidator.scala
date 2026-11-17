@@ -30,7 +30,7 @@ object PayloadDomainValidator:
           .when(atLeastOneOorMeasurement, OutOfRangeMeasurement.label),
       )
 
-    val valid = classified.filter(col("rejection_reason").isNull)
+    val valid = classified.filter(col("rejection_reason").isNull).cache()
     val invalid = classified.filter(col("rejection_reason").isNotNull)
 
     ValidationResult(valid, invalid.withColumn("rejected_at", current_timestamp()))

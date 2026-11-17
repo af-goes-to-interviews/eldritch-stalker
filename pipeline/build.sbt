@@ -42,6 +42,7 @@ lazy val root = (project in file("."))
       "org.scalacheck" %% "scalacheck" % "1.20.0" % Test,
       "com.dimafeng" %% "testcontainers-scala-munit" % "0.44.1" % Test,
       "com.dimafeng" %% "testcontainers-scala-mongodb" % "0.44.1" % Test,
+      "com.dimafeng" %% "testcontainers-scala-postgresql" % "0.44.1" % Test,
       "org.testcontainers" % "testcontainers" % "2.0.5" % Test,
     ),
   )

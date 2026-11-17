@@ -9,4 +9,4 @@ object Deduplicator:
   def run(df: DataFrame): DataFrame =
     val windowSpec = Window.partitionBy("device_id", "seq").orderBy("received_at", "payload")
 
-    df.withColumn("rn", row_number().over(windowSpec)).filter(col("rn") === 1).drop("rn")
+    df.withColumn("rn", row_number().over(windowSpec)).filter(col("rn") === 1).drop("rn").cache()

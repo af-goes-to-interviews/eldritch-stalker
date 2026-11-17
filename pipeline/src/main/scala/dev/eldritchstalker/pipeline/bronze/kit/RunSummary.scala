@@ -1,5 +1,4 @@
 package dev.eldritchstalker.pipeline.bronze.kit
-import dev.eldritchstalker.pipeline.bronze.kit.CauseOfDemise
 
 enum CauseOfDemise(val label: String):
   case IdleExceeded extends CauseOfDemise("idle_exceeded")

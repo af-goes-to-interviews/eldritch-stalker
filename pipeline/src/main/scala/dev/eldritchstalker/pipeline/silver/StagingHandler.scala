@@ -9,7 +9,7 @@ import java.sql.DriverManager
 import scala.util.Using
 
 object StagingHandler:
-  def save(postgresql: Postgresql, df: DataFrame): Unit =
+  def save(cfg: Postgresql, df: DataFrame): Unit =
     df.select(
       col("batch_id"),
       col("device_type"),
@@ -21,10 +21,10 @@ object StagingHandler:
       col("measurement"),
     ).write
       .format("jdbc")
-      .option("url", postgresql.url)
+      .option("url", cfg.url)
       .option("dbtable", SilverDb.StagingMeasurementsTbl)
-      .option("user", postgresql.username)
-      .option("password", postgresql.password)
+      .option("user", cfg.username)
+      .option("password", cfg.password)
       .option("driver", "org.postgresql.Driver")
       .mode("append")
       .save()
