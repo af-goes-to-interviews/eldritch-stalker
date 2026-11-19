@@ -30,7 +30,10 @@ object PayloadDomainValidator:
           .when(atLeastOneOorMeasurement, OutOfRangeMeasurement.label),
       )
 
-    val valid = classified.filter(col("rejection_reason").isNull).cache()
+    val valid = classified
+      .filter(col("rejection_reason").isNull)
+      .withColumn("is_suspicious", isSuspicious)
+      .cache()
     val invalid = classified.filter(col("rejection_reason").isNotNull)
 
     ValidationResult(valid, invalid.withColumn("rejected_at", current_timestamp()))
@@ -47,3 +50,7 @@ object PayloadDomainValidator:
       dt.interval.minInc,
       dt.interval.maxInc,
     )
+
+  private def isSuspicious = DeviceType.values
+    .map(dt => col("device_type") === dt.toString && col("measurement") > dt.upperQuartile)
+    .reduce(_ || _)

@@ -11,3 +11,5 @@ enum DeviceType(val publish: Publish, val interval: Interval):
   case ElectromagneticField extends DeviceType(Publish("sensors/emf", 75.seconds), Interval(0.01, 100))
   case Sound extends DeviceType(Publish("sensors/sound", 30.seconds), Interval(20, 120))
   case Ion extends DeviceType(Publish("sensors/ion", 90.seconds), Interval(10, 2_000_000))
+
+  def upperQuartile: Double = interval.maxInc - .25 * (interval.maxInc - interval.minInc)

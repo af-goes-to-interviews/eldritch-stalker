@@ -174,6 +174,7 @@ class PayloadDomainValidatorTestsSuite extends BaseDfTestsSuite:
     assertEquals(row.getAs[String]("tz"), "America/New_York", "tz")
     assertEquals(row.getAs[Long]("seq"), 1L, "seq")
     assertEquals(row.getAs[Float]("measurement"), 23f, "measurement")
+    assertEquals(row.getAs[Boolean]("is_suspicious"), false, "is_suspicious")
     assertEquals(valid.select(unix_seconds(col("event_ts"))).first().getLong(0), 1794417358L, "parsed ts")
 
   test("One row with long ts -> accepted"):
@@ -312,3 +313,31 @@ class PayloadDomainValidatorTestsSuite extends BaseDfTestsSuite:
 
     assert(invalid.isEmpty)
     assertEquals(valid.count(), 20L)
+
+  test("Rows with very high measurements for all device types -> all accepted, marked suspicious"):
+    val df = PayloadStructureValidator
+      .run(
+        toDf(
+          """{"schema_version": 1, "device_id": "device-t01a3", "seq": 1, "ts": "1794417358", "measurement": 80}""",
+          """{"schema_version": 1, "device_id": "device-t01a3", "seq": 2, "ts": "1794417358", "measurement": 55}""",
+          """{"schema_version": 1, "device_id": "device-t01a4", "seq": 1, "ts": "1794417358", "measurement": 3.8}""",
+          """{"schema_version": 1, "device_id": "device-t01a5", "seq": 1, "ts": "1794417358", "measurement": 90}""",
+          """{"schema_version": 1, "device_id": "device-t01a6", "seq": 1, "ts": "1794417358", "measurement": 100}""",
+          """{"schema_version": 1, "device_id": "device-t01a7", "seq": 4, "ts": "1794417358", "measurement": 1999999.99}""",
+        ),
+      )
+      .valid
+    val ValidationResult(valid, invalid) = PayloadDomainValidator.run(
+      toDevicesDf(
+        """{"id": "device-t01a3", "device_type" : "Temperature", "longitude": -73.9822, "latitude": 40.7532, "tz": "America/New_York"}""",
+        """{"id": "device-t01a4", "device_type" : "GeigerCounter", "longitude": -73.9822, "latitude": 40.7532, "tz": "America/New_York"}""",
+        """{"id": "device-t01a5", "device_type" : "ElectromagneticField", "longitude": -73.9822, "latitude": 40.7532, "tz": "America/New_York"}""",
+        """{"id": "device-t01a6", "device_type" : "Sound", "longitude": -73.9822, "latitude": 40.7532, "tz": "America/New_York"}""",
+        """{"id": "device-t01a7", "device_type" : "Ion", "longitude": -73.9822, "latitude": 40.7532, "tz": "America/New_York"}""",
+      ),
+      df,
+    )
+
+    assert(invalid.isEmpty)
+    assertEquals(valid.count(), 6L)
+    assertEquals(valid.select("is_suspicious").collect().map(_.getAs[Boolean](0)).toSet, Set(true))

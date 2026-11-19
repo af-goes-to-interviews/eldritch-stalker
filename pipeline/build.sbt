@@ -10,6 +10,7 @@ lazy val root = (project in file("."))
     semanticdbEnabled := true,
     scalacOptions += "-Wunused:imports",
     run / fork := true,
+    Compile / run / javaOptions += "-Des.homeDir=/tmp/pipeline",
 
     Test / fork := true,
     Test / parallelExecution := false,
@@ -23,7 +24,7 @@ lazy val root = (project in file("."))
     },
     dependencyOverrides += "org.mongodb" % "mongodb-driver-sync" % "5.13.0",
     libraryDependencies ++= Seq(
-      "dev.eldritchstalker" %% "devicerino" % "0.0.7",
+      "dev.eldritchstalker" %% "devicerino" % "0.0.8",
 
       "com.github.pureconfig" %% "pureconfig-core" % "0.17.11",
       "org.eclipse.paho" % "org.eclipse.paho.client.mqttv3" % "1.2.5",
