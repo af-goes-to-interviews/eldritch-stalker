@@ -19,6 +19,8 @@ object StagingHandler:
       col("event_ts"),
       col("tz"),
       col("measurement"),
+      col("latitude"),
+      col("longitude"),
     ).write
       .format("jdbc")
       .option("url", cfg.url)
@@ -44,7 +46,8 @@ object StagingHandler:
               ingestion_ts,
               event_ts,
               tz,
-              measurement
+              measurement,
+              location
             )
             SELECT DISTINCT ON (device_id, seq)
               batch_id,
@@ -54,7 +57,8 @@ object StagingHandler:
               ingestion_ts,
               event_ts,
               tz,
-              measurement
+              measurement,
+              ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)
             FROM silver.staging_measurements
             ORDER BY device_id, seq, ingestion_ts 
             ON CONFLICT (device_id, seq) DO NOTHING

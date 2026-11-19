@@ -134,7 +134,9 @@ class TransformIT extends FunSuite with TestContainersForEach:
     System.setProperty("PIPELINE_PASSWORD", "")
 
     val mongo = MongoDBContainer.Def(DockerImageName.parse("mongo:9.0-resolute")).start()
-    val pg = PostgreSQLContainer.Def(DockerImageName.parse("postgres:18")).start()
+    val pg = PostgreSQLContainer
+      .Def(DockerImageName.parse("postgis/postgis:18-3.7-alpine").asCompatibleSubstituteFor("postgres"))
+      .start()
 
     mongo and pg
 

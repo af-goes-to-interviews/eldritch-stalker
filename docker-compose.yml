@@ -12,7 +12,7 @@ services:
       - "8883:8883"
     user: "1883:1883"
   postgres:
-    image: postgres:18 
+    image: postgis/postgis:18-3.7-alpine
     restart: unless-stopped
     volumes:
       - postgres_data:/var/lib/postgresql/ 

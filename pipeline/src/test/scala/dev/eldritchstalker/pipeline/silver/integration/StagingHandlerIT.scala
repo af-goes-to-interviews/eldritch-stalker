@@ -75,7 +75,9 @@ class StagingHandlerIT extends FunSuite with TestContainersForAll:
       assertEquals(db.countSilverStagingRows, 1L)
 
   override def startContainers(): Containers =
-    PostgreSQLContainer.Def(DockerImageName.parse("postgres:18")).start()
+    PostgreSQLContainer
+      .Def(DockerImageName.parse("postgis/postgis:18-3.7-alpine").asCompatibleSubstituteFor("postgres"))
+      .start()
 
   override def afterContainersStart(containers: Containers): Unit =
     super.afterContainersStart(containers)

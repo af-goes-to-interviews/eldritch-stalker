@@ -10,6 +10,8 @@ import scala.util.Using
 
 object Pg:
   val CreateInstructions: String = """CREATE SCHEMA silver;
+                                     |CREATE EXTENSION IF NOT EXISTS postgis;
+                                     |
                                      |CREATE TABLE silver.measurements (
                                      |    batch_id bigint NOT NULL,
                                      |    device_type text NOT NULL,
@@ -19,6 +21,7 @@ object Pg:
                                      |    event_ts timestamptz NOT NULL,
                                      |    tz text NOT NULL,
                                      |    measurement numeric NOT NULL,
+                                     |    location GEOMETRY(POINT, 4326) NOT NULL,
                                      |
                                      |    CONSTRAINT pk_measurements PRIMARY KEY (device_id, seq)
                                      |)
@@ -32,7 +35,9 @@ object Pg:
                                      |    ingestion_ts timestamptz NOT NULL,
                                      |    event_ts timestamptz NOT NULL,
                                      |    tz text NOT NULL,
-                                     |    measurement numeric
+                                     |    measurement numeric NOT NULL,
+                                     |    latitude DOUBLE PRECISION NOT NULL,
+                                     |    longitude DOUBLE PRECISION NOT NULL
                                      |)
                                      |;
                                      |
@@ -52,8 +57,8 @@ class PgFixture(pg: PostgreSQLContainer):
     Using.resource(conn): conn =>
       Using.resource(
         conn.prepareStatement(
-          """INSERT INTO silver.staging_measurements(batch_id, device_type, device_id, seq, ingestion_ts, event_ts, tz, measurement)
-            |VALUES (-1, 'Temperature', ?, ?, NOW(), NOW(), 'UTC', ?)
+          """INSERT INTO silver.staging_measurements(batch_id, device_type, device_id, seq, ingestion_ts, event_ts, tz, measurement, latitude, longitude)
+            |VALUES (-1, 'Temperature', ?, ?, NOW(), NOW(), 'UTC', ?, 1.33, 2.99)
             |""".stripMargin,
         ),
       ): stmt =>
