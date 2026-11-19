@@ -9,6 +9,44 @@ import java.sql.DriverManager
 import scala.util.Using
 
 object StagingHandler:
+  private val InsertIntoDevicesQuery = s"""INSERT INTO ${SilverDb.DevicesTbl} (
+                                          |  device_id,
+                                          |  device_type,
+                                          |  tz,
+                                          |  location
+                                          |)
+                                          |SELECT DISTINCT ON (device_id)
+                                          |  device_id,
+                                          |  device_type,
+                                          |  tz,
+                                          |  ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)
+                                          |FROM ${SilverDb.StagingMeasurementsTbl}
+                                          |ORDER BY device_id
+                                          |ON CONFLICT (device_id) DO NOTHING
+                                          |""".stripMargin
+
+  private val InsertIntoMeasurementsQuery = s"""
+                                               |INSERT INTO ${SilverDb.MeasurementsTbl} (
+                                               |  batch_id,
+                                               |  device_id,
+                                               |  seq,
+                                               |  ingestion_ts,
+                                               |  event_ts,
+                                               |  measurement
+                                               |)
+                                               |SELECT DISTINCT ON (device_id, seq)
+                                               |  batch_id,
+                                               |  device_id,
+                                               |  seq,
+                                               |  ingestion_ts,
+                                               |  event_ts,
+                                               |  measurement
+                                               |FROM ${SilverDb.StagingMeasurementsTbl}
+                                               |ORDER BY device_id, seq, ingestion_ts
+                                               |ON CONFLICT (device_id, seq) DO NOTHING
+                                               |""".stripMargin.stripMargin
+  private val TruncateStagingQuery = s"TRUNCATE ${SilverDb.StagingMeasurementsTbl}"
+
   def save(cfg: Postgresql, df: DataFrame): Unit =
     df.select(
       col("batch_id"),
@@ -37,33 +75,9 @@ object StagingHandler:
 
       try
         Using.resource(connection.createStatement()): stmt =>
-          stmt.executeUpdate("""
-            INSERT INTO silver.measurements (
-              batch_id,
-              device_type,
-              device_id,
-              seq,
-              ingestion_ts,
-              event_ts,
-              tz,
-              measurement,
-              location
-            )
-            SELECT DISTINCT ON (device_id, seq)
-              batch_id,
-              device_type,
-              device_id,
-              seq,
-              ingestion_ts,
-              event_ts,
-              tz,
-              measurement,
-              ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)
-            FROM silver.staging_measurements
-            ORDER BY device_id, seq, ingestion_ts 
-            ON CONFLICT (device_id, seq) DO NOTHING
-          """)
-          stmt.executeUpdate(s"TRUNCATE ${SilverDb.StagingMeasurementsTbl}")
+          stmt.executeUpdate(InsertIntoDevicesQuery)
+          stmt.executeUpdate(InsertIntoMeasurementsQuery)
+          stmt.executeUpdate(TruncateStagingQuery)
 
           connection.commit()
       catch

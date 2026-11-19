@@ -1,10 +1,13 @@
 package dev.eldritchstalker.pipeline.silver
 
 import com.fasterxml.jackson.core.JacksonException
-import com.fasterxml.jackson.databind.{ DeserializationFeature, JsonNode, ObjectMapper }
+import com.fasterxml.jackson.databind.DeserializationFeature
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.ObjectMapper
 import com.typesafe.scalalogging.LazyLogging
 import dev.eldritchstalker.pipeline.domain.RealityCheckRejectionReason.UnsupportedSchemaVersion
-import dev.eldritchstalker.pipeline.domain.{ RejectionReason, StructuralRejectionReason }
+import dev.eldritchstalker.pipeline.domain.RejectionReason
+import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason
 import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason.*
 
 object PayloadStructureValidatorUdf extends LazyLogging:

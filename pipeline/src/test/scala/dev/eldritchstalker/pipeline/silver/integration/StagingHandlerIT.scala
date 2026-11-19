@@ -24,6 +24,7 @@ class StagingHandlerIT extends FunSuite with TestContainersForAll:
       StagingHandler.merge(db.cfg)
 
       assertEquals(db.countSilverRows, 1L)
+      assertEquals(db.countSilverDevicesRows, 1L)
       assertEquals(db.countSilverStagingRows, 0L)
 
   test(
@@ -37,6 +38,7 @@ class StagingHandlerIT extends FunSuite with TestContainersForAll:
       StagingHandler.merge(db.cfg)
 
       assertEquals(db.countSilverRows, 1L)
+      assertEquals(db.countSilverDevicesRows, 1L)
       assertEquals(db.countSilverStagingRows, 0L)
 
   test("merge row with existing (device_id, seq) -> no overwrite"):
@@ -50,6 +52,7 @@ class StagingHandlerIT extends FunSuite with TestContainersForAll:
       StagingHandler.merge(db.cfg)
 
       assertEquals(db.countSilverRows, 1L)
+      assertEquals(db.countSilverDevicesRows, 1L)
       assertEquals(db.countSilverStagingRows, 0L)
 
   test("empty staging -> empty measurements"):
@@ -59,6 +62,7 @@ class StagingHandlerIT extends FunSuite with TestContainersForAll:
       StagingHandler.merge(db.cfg)
 
       assertEquals(db.countSilverRows, 0L)
+      assertEquals(db.countSilverDevicesRows, 0L)
       assertEquals(db.countSilverStagingRows, 0L)
 
   test("one row in staging, error on insert in measurements -> rollback, staging not touched"):
@@ -72,6 +76,7 @@ class StagingHandlerIT extends FunSuite with TestContainersForAll:
       db.executeSql(s"ALTER TABLE $MeasurementsTbl DROP COLUMN please_fail")
 
       assertEquals(db.countSilverRows, 0L)
+      assertEquals(db.countSilverDevicesRows, 0L)
       assertEquals(db.countSilverStagingRows, 1L)
 
   override def startContainers(): Containers =
@@ -94,4 +99,4 @@ class StagingHandlerIT extends FunSuite with TestContainersForAll:
 
   override def beforeEach(context: BeforeEach): Unit =
     withContainers: pg =>
-      PgFixture(pg).executeSql("TRUNCATE silver.staging_measurements, silver.measurements")
+      PgFixture(pg).executeSql("TRUNCATE silver.staging_measurements, silver.measurements, silver.devices")
