@@ -11,13 +11,15 @@ object EldritchStalker extends LazyLogging:
     println("HELLO")
     logger.info("Hello")
 
+    val batchId = 1
+
     args.headOption match
       case Some(choice) =>
         choice match
           case "ingest" =>
-            thing(Ingest.run())
+            thing(Ingest.run(batchId))
           case "transform" =>
-            thing(Transform.run())
+            thing(Transform.run(batchId))
           case _ =>
             logger.error("Unknown choice")
             sys.exit(2)

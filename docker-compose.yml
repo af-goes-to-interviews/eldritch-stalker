@@ -40,11 +40,11 @@ services:
       FLYWAY_URL: jdbc:postgresql://postgres:5432/stalking
       FLYWAY_USER: migrator
       FLYWAY_PASSWORD: ${MIGRATOR_PASSWORD}
-      FLYWAY_DEFAULT_SCHEMA: silver
+      FLYWAY_DEFAULT_SCHEMA: flyway
       FLYWAY_TABLE: flyway_schema_history
       FLYWAY_LOCATIONS: filesystem:/flyway/sql
     volumes:
-      - ./infrastructure/flyway/silver:/flyway/sql:ro
+      - ./infrastructure/flyway/scripts:/flyway/sql:ro
     command: migrate
   spark-job:
     image: apache/spark:4.1.4

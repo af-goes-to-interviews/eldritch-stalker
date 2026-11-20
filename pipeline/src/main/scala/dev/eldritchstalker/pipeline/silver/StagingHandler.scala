@@ -32,7 +32,8 @@ object StagingHandler:
                                                |  seq,
                                                |  ingestion_ts,
                                                |  event_ts,
-                                               |  measurement
+                                               |  measurement,
+                                               |  is_suspicious
                                                |)
                                                |SELECT DISTINCT ON (device_id, seq)
                                                |  batch_id,
@@ -40,7 +41,8 @@ object StagingHandler:
                                                |  seq,
                                                |  ingestion_ts,
                                                |  event_ts,
-                                               |  measurement
+                                               |  measurement,
+                                               |  is_suspicious
                                                |FROM ${SilverDb.StagingMeasurementsTbl}
                                                |ORDER BY device_id, seq, ingestion_ts
                                                |ON CONFLICT (device_id, seq) DO NOTHING
@@ -59,6 +61,7 @@ object StagingHandler:
       col("measurement"),
       col("latitude"),
       col("longitude"),
+      col("is_suspicious"),
     ).write
       .format("jdbc")
       .option("url", cfg.url)

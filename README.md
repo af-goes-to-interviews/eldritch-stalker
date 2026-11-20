@@ -62,6 +62,7 @@ _2_ docs
 - [ ] limitations: add/remove/update device configuration not supported - sha-256 will be logged in both entropynator and pipeline/transform, but there's no automatic detection
 - [ ] idempotent writes (in case of airflow retry): silver writes the df to a staging table, then the "simple non-spark" pg connectors does a "merge on conflict do nothing" to the "real silver table" -> getting rid of inter-batch duplicates, as well
 - [ ] limitations: deduplication happens between structure and domain validations, so if a message is emitted multiple times with the same device ID and sequence, sometimes with a valid payload, sometimes with an invalid one, there's no guarantee that deduplication will leave behind a valid one (ordering by ingestion_ts and string payload)
+- [ ] device clusters are derived at read time (it's a view) with DBSCAN at 1 km (chains can exceed 1 km); cluster ID is the smallest device_id in the cluster
 
 _3_ scripts
 - [ ] setup.sh with everything
@@ -70,6 +71,9 @@ _3_ scripts
 - security: 
 mosquitto: 2 users created in setup.sh + acl + tls
 dbs: non-superuser users for pipeline + migrator
+
+_4_ could be useful: 
+- make device_cluster a materialized view and refresh it via a on-insert in devices trigger
 
 - e2e testing with Entropynator: 
 1) clean dbs 

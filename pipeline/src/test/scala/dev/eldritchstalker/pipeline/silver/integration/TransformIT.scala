@@ -31,7 +31,9 @@ import scala.concurrent.duration.DurationInt
 import scala.util.Using
 
 class TransformIT extends FunSuite with TestContainersForEach:
+
   override type Containers = MongoDBContainer and PostgreSQLContainer
+  private val BatchId: Long = -1L
 
   test("3 valid messages in bronze -> 3 valid messages in measurements, empty DLQ, audit numbers match, success"):
     withContainers:
@@ -57,7 +59,7 @@ class TransformIT extends FunSuite with TestContainersForEach:
           ).wasAcknowledged()
         then fail("Could not set up bronze")
 
-        Transform.run() match
+        Transform.run(BatchId) match
           case Left(t)       => fail(s"Expected success, got ${t.msg} instead")
           case Right(result) =>
             assertEquals(result.countRaw, 3L)
@@ -110,7 +112,7 @@ class TransformIT extends FunSuite with TestContainersForEach:
           ).wasAcknowledged()
         then fail("Could not set up bronze")
 
-        Transform.run() match
+        Transform.run(BatchId) match
           case Left(t)       => fail(s"Expected success, got ${t.msg} instead")
           case Right(result) =>
             assertEquals(result.countRaw, 7L)
@@ -172,7 +174,7 @@ class TransformIT extends FunSuite with TestContainersForEach:
     )
 
   private def raw(topic: String, payload: String) = Document(
-    "batch_id" -> BsonInt64(-1L),
+    "batch_id" -> BsonInt64(BatchId),
     "topic" -> topic,
     "received_at" -> Instant.now().toEpochMilli,
     "payload" -> payload,

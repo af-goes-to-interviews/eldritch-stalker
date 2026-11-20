@@ -10,6 +10,8 @@ import java.time.Instant
 
 class BaseDfTestsSuite extends FunSuite:
 
+  private val BatchId: Long = -1L
+
   protected lazy val spark: SparkSession = SparkSession
     .builder()
     .master("local[2]")
@@ -25,7 +27,7 @@ class BaseDfTestsSuite extends FunSuite:
     spark.read.schema(JsonSchemas.deviceCfgSchema).json(spark.sparkContext.parallelize(json))
 
   protected def toDf(json: String*): DataFrame =
-    def toRow(receivedAt: Long, json: String) = Row("x", -1L, "potato", receivedAt, json)
+    def toRow(receivedAt: Long, json: String) = Row("x", BatchId, "potato", receivedAt, json)
 
     val seed = Instant.now.toEpochMilli
 
@@ -35,6 +37,6 @@ class BaseDfTestsSuite extends FunSuite:
     )
 
   protected def toDfWithSameReceivedAt(json: String*): DataFrame =
-    def toRow(json: String) = Row("x", -1L, "potato", 1L, json)
+    def toRow(json: String) = Row("x", BatchId, "potato", 1L, json)
 
     spark.createDataFrame(spark.sparkContext.parallelize(json.map(j => toRow(j)).toList), JsonSchemas.msgSchema)

@@ -27,6 +27,7 @@ object Pg:
                                      |    ingestion_ts timestamptz NOT NULL,
                                      |    event_ts timestamptz NOT NULL,
                                      |    measurement numeric NOT NULL,
+                                     |    is_suspicious boolean NOT NULL,
                                      |
                                      |    CONSTRAINT pk_measurements PRIMARY KEY (device_id, seq)
                                      |)
@@ -42,7 +43,8 @@ object Pg:
                                      |    tz text NOT NULL,
                                      |    measurement numeric NOT NULL,
                                      |    latitude DOUBLE PRECISION NOT NULL,
-                                     |    longitude DOUBLE PRECISION NOT NULL
+                                     |    longitude DOUBLE PRECISION NOT NULL,
+                                     |    is_suspicious boolean NOT NULL
                                      |)
                                      |;
                                      |
@@ -62,8 +64,8 @@ class PgFixture(pg: PostgreSQLContainer):
     Using.resource(conn): conn =>
       Using.resource(
         conn.prepareStatement(
-          """INSERT INTO silver.staging_measurements(batch_id, device_type, device_id, seq, ingestion_ts, event_ts, tz, measurement, latitude, longitude)
-            |VALUES (-1, 'Temperature', ?, ?, NOW(), NOW(), 'UTC', ?, 1.33, 2.99)
+          """INSERT INTO silver.staging_measurements(batch_id, device_type, device_id, seq, ingestion_ts, event_ts, tz, measurement, latitude, longitude, is_suspicious)
+            |VALUES (-1, 'Temperature', ?, ?, NOW(), NOW(), 'UTC', ?, 1.33, 2.99, true)
             |""".stripMargin,
         ),
       ): stmt =>
