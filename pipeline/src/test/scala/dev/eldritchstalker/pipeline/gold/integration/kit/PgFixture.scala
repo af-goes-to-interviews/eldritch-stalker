@@ -23,6 +23,7 @@ class PgFixture(pg: PostgreSQLContainer):
     executeSql(String(getClass.getResourceAsStream("/R__device_cluster.sql").readAllBytes()))
     executeSql(String(getClass.getResourceAsStream("/R__refresh_anomaly_episode.sql").readAllBytes()))
     executeSql(String(getClass.getResourceAsStream("/R__hauntings.sql").readAllBytes()))
+    executeSql(String(getClass.getResourceAsStream("/R__hotspots.sql").readAllBytes()))
 
   def insertMeasurements(measurements: Seq[Measurement]): Unit =
     Using
@@ -67,6 +68,40 @@ class PgFixture(pg: PostgreSQLContainer):
           stmt.executeUpdate()
       .get
 
+  def insertDevices(devices: Seq[Device]): Unit =
+    Using
+      .Manager: use =>
+        val stmt =
+          use(conn.prepareStatement("""INSERT INTO silver.devices (device_id, device_type, tz, location)
+                                      |VALUES (?, ?, 'Narnia', ST_SetSRID(ST_MakePoint(?, ?), 4326))""".stripMargin))
+
+        devices.foreach: d =>
+          stmt.setString(1, d.id)
+          stmt.setString(2, d.typ)
+          stmt.setDouble(3, d.lon)
+          stmt.setDouble(4, d.lat)
+
+          stmt.executeUpdate()
+      .get
+
+  def insertAnomalies(anomalies: Seq[AnomalyEpisode]): Unit =
+    Using
+      .Manager: use =>
+        val stmt = use(
+          conn.prepareStatement("""INSERT INTO gold.anomaly_episodes (device_id, seq_start, seq_end, ts_start, ts_end) 
+                                  |VALUES (?, ?, ?, ?, ?)""".stripMargin),
+        )
+
+        anomalies.foreach: a =>
+          stmt.setString(1, a.deviceId)
+          stmt.setLong(2, a.seqStart)
+          stmt.setLong(3, a.seqStart)
+          stmt.setTimestamp(4, Timestamp.from(a.tsStart))
+          stmt.setTimestamp(5, Timestamp.from(a.tsEnd))
+
+          stmt.executeUpdate()
+      .get
+
   def findAnomalyEpisodes: ArrayBuffer[AnomalyEpisode] =
     Using
       .Manager: use =>
@@ -83,6 +118,18 @@ class PgFixture(pg: PostgreSQLContainer):
               rs.getTimestamp("ts_start").toInstant,
               rs.getTimestamp("ts_end").toInstant,
             )
+        result
+      .get
+
+  def findDeviceClusters: ArrayBuffer[(String, String)] =
+    Using
+      .Manager: use =>
+        val stmt = use(conn.prepareStatement("SELECT device_id, cluster_id FROM gold.device_cluster"))
+        val rs = use(stmt.executeQuery())
+        val result = ArrayBuffer.empty[(String, String)]
+
+        while rs.next() do result += ((rs.getString("device_id"), rs.getString("cluster_id")))
+
         result
       .get
 
@@ -104,10 +151,30 @@ class PgFixture(pg: PostgreSQLContainer):
         result
       .get
 
+  def findHotspots: ArrayBuffer[Hotspot] =
+    Using
+      .Manager: use =>
+        val stmt = use(conn.prepareStatement("SELECT * FROM gold.hotspots order by last_day"))
+        val rs = use(stmt.executeQuery())
+        val result = ArrayBuffer.empty[Hotspot]
+
+        while rs.next() do
+          result += Hotspot(
+            rs.getString("cluster_id"),
+            rs.getString("devices"),
+            rs.getTimestamp("last_day").toInstant,
+            rs.getInt("cnt_hauntings"),
+          )
+
+        result
+      .get
+
   def executeSql(str: String): Boolean =
     Using.resource(conn): conn =>
       Using.resource(conn.createStatement()): stmt =>
         stmt.execute(str)
+
+case class Device(id: String, typ: String, lat: Double, lon: Double)
 
 case class Measurement(
     deviceId: String,
@@ -132,3 +199,5 @@ case class StagingRecord(
 )
 
 case class Haunting(clusterId: String, devices: String, startTs: Instant, endTs: Instant)
+
+case class Hotspot(clusterId: String, devices: String, lastDay: Instant, count: Int)

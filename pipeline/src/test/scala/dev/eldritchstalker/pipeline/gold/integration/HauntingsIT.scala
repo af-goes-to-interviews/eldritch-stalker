@@ -3,14 +3,15 @@ package dev.eldritchstalker.pipeline.gold.integration
 import com.dimafeng.testcontainers.PostgreSQLContainer
 import com.dimafeng.testcontainers.munit.TestContainersForAll
 import com.typesafe.config.ConfigFactory
+import dev.eldritchstalker.pipeline.gold.integration.kit.TsGen.ts
 import dev.eldritchstalker.pipeline.gold.integration.kit.{ PgFixture, StagingRecord }
 import dev.eldritchstalker.pipeline.silver.StagingHandler
 import munit.FunSuite
 import org.testcontainers.utility.DockerImageName
 
-import java.time.{ Instant, LocalDate, ZoneOffset }
 import java.time.temporal.ChronoUnit
 import java.time.temporal.ChronoUnit.{ HOURS, MINUTES }
+import java.time.{ Instant, LocalDate }
 
 class HauntingsIT extends FunSuite with TestContainersForAll:
   override type Containers = PostgreSQLContainer
@@ -148,26 +149,25 @@ class HauntingsIT extends FunSuite with TestContainersForAll:
     withContainers: pg =>
       val db = PgFixture(pg)
       val batchId = 1
-      val ld = LocalDate.of(2026, 11, 21)
 
       db.insertStagings(
         Seq(
-          StagingRecord("d1", "potato", batchId, 1L, true, ts(ld, 10, 0), ts(Instant.now), 40.7490, -73.9950),
-          StagingRecord("d1", "potato", batchId, 2L, true, ts(ld, 10, 1), ts(Instant.now), 40.7490, -73.9950),
-          StagingRecord("d1", "potato", batchId, 3L, true, ts(ld, 10, 3), ts(Instant.now), 40.7490, -73.9950),
-          StagingRecord("d1", "potato", batchId, 4L, false, ts(ld, 10, 4), ts(Instant.now), 40.7490, -73.9950),
+          StagingRecord("d1", "potato", batchId, 1L, true, ts(10, 0), ts(Instant.now), 40.7490, -73.9950),
+          StagingRecord("d1", "potato", batchId, 2L, true, ts(10, 1), ts(Instant.now), 40.7490, -73.9950),
+          StagingRecord("d1", "potato", batchId, 3L, true, ts(10, 3), ts(Instant.now), 40.7490, -73.9950),
+          StagingRecord("d1", "potato", batchId, 4L, false, ts(10, 4), ts(Instant.now), 40.7490, -73.9950),
 
-          StagingRecord("d1", "potato", batchId, 5L, true, ts(ld, 11, 0), ts(Instant.now), 40.7490, -73.9950),
-          StagingRecord("d1", "potato", batchId, 6L, true, ts(ld, 11, 1), ts(Instant.now), 40.7490, -73.9950),
-          StagingRecord("d1", "potato", batchId, 7L, true, ts(ld, 11, 3), ts(Instant.now), 40.7490, -73.9950),
+          StagingRecord("d1", "potato", batchId, 5L, true, ts(11, 0), ts(Instant.now), 40.7490, -73.9950),
+          StagingRecord("d1", "potato", batchId, 6L, true, ts(11, 1), ts(Instant.now), 40.7490, -73.9950),
+          StagingRecord("d1", "potato", batchId, 7L, true, ts(11, 3), ts(Instant.now), 40.7490, -73.9950),
 
-          StagingRecord("d2", "tomato", batchId, 5L, true, ts(ld, 10, 2), ts(Instant.now), 40.7490, -73.9860),
-          StagingRecord("d2", "tomato", batchId, 7L, true, ts(ld, 10, 3), ts(Instant.now), 40.7490, -73.9860),
-          StagingRecord("d2", "tomato", batchId, 9L, true, ts(ld, 10,5), ts(Instant.now), 40.7490, -73.9860),
+          StagingRecord("d2", "tomato", batchId, 5L, true, ts(10, 2), ts(Instant.now), 40.7490, -73.9860),
+          StagingRecord("d2", "tomato", batchId, 7L, true, ts(10, 3), ts(Instant.now), 40.7490, -73.9860),
+          StagingRecord("d2", "tomato", batchId, 9L, true, ts(10, 5), ts(Instant.now), 40.7490, -73.9860),
 
-          StagingRecord("d3", "radish", batchId, 5L, true, ts(ld, 11, 1), ts(Instant.now), 40.7490, -73.9770),
-          StagingRecord("d3", "radish", batchId, 7L, true, ts(ld, 11,2), ts(Instant.now), 40.7490, -73.9770),
-          StagingRecord("d3", "radish", batchId, 9L, true, ts(ld, 11, 4), ts(Instant.now), 40.7490, -73.9770),
+          StagingRecord("d3", "radish", batchId, 5L, true, ts(11, 1), ts(Instant.now), 40.7490, -73.9770),
+          StagingRecord("d3", "radish", batchId, 7L, true, ts(11, 2), ts(Instant.now), 40.7490, -73.9770),
+          StagingRecord("d3", "radish", batchId, 9L, true, ts(11, 4), ts(Instant.now), 40.7490, -73.9770),
         ),
       )
 
@@ -182,14 +182,14 @@ class HauntingsIT extends FunSuite with TestContainersForAll:
       val haunting = result.head
       assertEquals(haunting.devices, "d1,d2")
       assertEquals(haunting.clusterId, "d1")
-      assertEquals(haunting.startTs, ts(ld, 10, 0))
-      assertEquals(haunting.endTs, ts(ld, 10,5))
+      assertEquals(haunting.startTs, ts(10, 0))
+      assertEquals(haunting.endTs, ts(10, 5))
 
       val haunting2 = result(1)
       assertEquals(haunting2.devices, "d1,d3")
       assertEquals(haunting2.clusterId, "d1")
-      assertEquals(haunting2.startTs, ts(ld, 11, 0))
-      assertEquals(haunting2.endTs, ts(ld, 11, 4))
+      assertEquals(haunting2.startTs, ts(11, 0))
+      assertEquals(haunting2.endTs, ts(11, 4))
 
   test("have 3 devices (only 2 of different types) in a 1 km radius each with 3 suspicious measurements -> 1 haunting"):
     withContainers: pg =>
@@ -231,18 +231,18 @@ class HauntingsIT extends FunSuite with TestContainersForAll:
       val db = PgFixture(pg)
       val batchId = 1
       val ld = LocalDate.of(2026, 11, 21)
-      val (start, end) = (ts(ld, 10, 0), ts(ld, 10, 28))
+      val (start, end) = (ts(10, 0), ts(10, 28))
 
       db.insertStagings(
         Seq(
           StagingRecord("d1", "potato", batchId, 1L, true, start, ts(Instant.now), 40.7589, -73.9842),
-          StagingRecord("d1", "potato", batchId, 2L, true, ts(ld, 10, 3), ts(Instant.now), 40.7589, -73.9842),
-          StagingRecord("d1", "potato", batchId, 3L, true, ts(ld, 10, 10), ts(Instant.now), 40.7589, -73.9842),
-          StagingRecord("d2", "tomato", batchId, 5L, true, ts(ld, 10, 9), ts(Instant.now), 40.7568, -73.9871),
-          StagingRecord("d2", "tomato", batchId, 7L, true, ts(ld, 10, 15), ts(Instant.now), 40.7568, -73.9871),
-          StagingRecord("d2", "tomato", batchId, 9L, true, ts(ld, 10, 19), ts(Instant.now), 40.7568, -73.9871),
-          StagingRecord("d3", "radish", batchId, 5L, true, ts(ld, 10, 18), ts(Instant.now), 40.7595, -73.9878),
-          StagingRecord("d3", "radish", batchId, 7L, true, ts(ld, 10, 25), ts(Instant.now), 40.7595, -73.9878),
+          StagingRecord("d1", "potato", batchId, 2L, true, ts(10, 3), ts(Instant.now), 40.7589, -73.9842),
+          StagingRecord("d1", "potato", batchId, 3L, true, ts(10, 10), ts(Instant.now), 40.7589, -73.9842),
+          StagingRecord("d2", "tomato", batchId, 5L, true, ts(10, 9), ts(Instant.now), 40.7568, -73.9871),
+          StagingRecord("d2", "tomato", batchId, 7L, true, ts(10, 15), ts(Instant.now), 40.7568, -73.9871),
+          StagingRecord("d2", "tomato", batchId, 9L, true, ts(10, 19), ts(Instant.now), 40.7568, -73.9871),
+          StagingRecord("d3", "radish", batchId, 5L, true, ts(10, 18), ts(Instant.now), 40.7595, -73.9878),
+          StagingRecord("d3", "radish", batchId, 7L, true, ts(10, 25), ts(Instant.now), 40.7595, -73.9878),
           StagingRecord("d3", "radish", batchId, 9L, true, end, ts(Instant.now), 40.7595, -73.9878),
         ),
       )
@@ -436,7 +436,3 @@ class HauntingsIT extends FunSuite with TestContainersForAll:
           |silver.measurements, silver.devices, silver.staging_measurements,
           |gold.anomaly_episodes""".stripMargin,
       )
-
-  private def ts(i: Instant) = i.truncatedTo(ChronoUnit.MILLIS)
-
-  private def ts(ld: LocalDate, hour: Int, minutes: Int) = ld.atTime(hour, minutes).atZone(ZoneOffset.UTC).toInstant
