@@ -7,7 +7,7 @@ import org.apache.spark.sql.DataFrame
 import org.apache.spark.sql.SparkSession
 
 object RawHandler:
-  def load(spark: SparkSession, cfg: Mongo): DataFrame =
+  def load(spark: SparkSession, cfg: Mongo, batchId: Long): DataFrame =
     spark.read
       .format("mongodb")
       .option("connection.uri", cfg.connectionStr)
@@ -15,7 +15,7 @@ object RawHandler:
       .option("collection", BronzeDb.RawCollectionName)
       .option(
         "aggregation.pipeline",
-        """{"$match": {"batch_id": -1}}""",
-      ) // TODO: replace -1 with batchId from Airflow
+        s"""{"$$match": {"batch_id": $batchId}}""",
+      )
       .schema(JsonSchemas.msgSchema)
       .load()

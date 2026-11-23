@@ -5,13 +5,10 @@ import com.dimafeng.testcontainers.munit.TestContainersForAll
 import com.typesafe.config.ConfigFactory
 import dev.eldritchstalker.pipeline.domain.SilverDb.MeasurementsTbl
 import dev.eldritchstalker.pipeline.silver.StagingHandler
-import dev.eldritchstalker.pipeline.silver.integration.kit.Pg
 import dev.eldritchstalker.pipeline.silver.integration.kit.PgFixture
 import munit.FunSuite
 import org.postgresql.util.PSQLException
 import org.testcontainers.utility.DockerImageName
-
-import scala.util.Using
 
 class StagingHandlerIT extends FunSuite with TestContainersForAll:
   override type Containers = PostgreSQLContainer
@@ -93,9 +90,7 @@ class StagingHandlerIT extends FunSuite with TestContainersForAll:
         sys.props("postgresql.url") = pg.container.getJdbcUrl
         ConfigFactory.invalidateCaches()
 
-        Using.resource(PgFixture(pg).conn): connection =>
-          Using.resource(connection.createStatement()): stmt =>
-            stmt.execute(Pg.CreateInstructions)
+        PgFixture(pg).createSchema()
 
   override def beforeEach(context: BeforeEach): Unit =
     withContainers: pg =>

@@ -17,7 +17,7 @@ import scala.util.control.NonFatal
 
 object Transform extends LazyLogging:
 
-  def run(): Either[TransformationTrouble, RunSummary] =
+  def run(batchId: Long): Either[TransformationTrouble, RunSummary] =
     logger.info("Starting stage: transformation")
 
     val cfg = ConfigSource.default.loadOrThrow[TransformationConfig]
@@ -35,7 +35,7 @@ object Transform extends LazyLogging:
             .getOrCreate(),
         ): spark =>
           for
-            raw <- withLogging("load raw messages")(RawHandler.load(spark, cfg.mongo))
+            raw <- withLogging("load raw messages")(RawHandler.load(spark, cfg.mongo, batchId))
             structureCheckResult <- withLogging("validation of structural constraints")(
               PayloadStructureValidator.run(raw),
             )
@@ -52,7 +52,7 @@ object Transform extends LazyLogging:
               RejectionHandler.persistDlq(cfg.mongo, structureCheckResult.invalid, domainCheckResult.invalid),
             )
             summary = RunSummary(
-              -1L,
+              batchId,
               raw.count(),
               structureCheckResult.invalid.count(),
               domainCheckResult.invalid.count(),

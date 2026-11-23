@@ -34,12 +34,13 @@ import CauseOfDemise.TotalDurationExceeded
 class IngestIT extends FunSuite with TestContainersForEach:
 
   override type Containers = MongoDBContainer and GenericContainer
+  val BatchId: Long = -1L
 
   test("Everything configured, 50 published messages -> every message lands in bronze, success"):
     withContainers:
       case mongo and mosquitto =>
         publishRetained(mosquitto, 50, i => s"""{"potato":$i}""")
-        Ingest.run() match
+        Ingest.run(BatchId) match
           case Left(t)       => fail(s"Expected success, got ${t.msg} instead")
           case Right(result) =>
             assertEquals(result.causeOfDemise, IdleExceeded)
@@ -53,7 +54,7 @@ class IngestIT extends FunSuite with TestContainersForEach:
       case mongo and mosquitto =>
         val sent = """{"ăăă":  21.50,  "unit":"°C", "ts": -1}"""
         publishRetained(mosquitto, 1, _ => sent)
-        Ingest.run() match
+        Ingest.run(BatchId) match
           case Left(t)        => fail(s"Expected success, got $t")
           case Right(summary) => assertEquals(summary.countMsgsInserted, 1L)
         withRaw(mongo): raw =>
@@ -61,8 +62,8 @@ class IngestIT extends FunSuite with TestContainersForEach:
           assertEquals(doc.get("payload").map(_.asString().getValue), Some(sent))
           assert(doc.get("topic").map(_.asString().getValue).contains("sensors/1"))
           assert(
-            doc.get("batch_id").map(_.asInt64().getValue).contains(-1L),
-          ) // TODO update this when you get the ID from Airflow
+            doc.get("batch_id").map(_.asInt64().getValue).contains(BatchId),
+          )
 
   test("Config with mistyped mongodb connect str -> failure"):
     withContainers:
@@ -70,7 +71,7 @@ class IngestIT extends FunSuite with TestContainersForEach:
         sys.props("mongo.connection-str") =
           s"mongoxdb://${mongo.host}:${mongo.mappedPort(27017)}/?directConnection=true"
         ConfigFactory.invalidateCaches()
-        Ingest.run() match
+        Ingest.run(BatchId) match
           case Left(trouble) =>
             assert(trouble.msg.contains("Could not complete step: ingestion - get MongoDB client ready"))
           case Right(summary) => fail("Expected failure")
@@ -80,7 +81,7 @@ class IngestIT extends FunSuite with TestContainersForEach:
       case mongo and mosquitto =>
         sys.props("mqtt.server-uri") = s"xtcp://${mosquitto.host}:${mosquitto.mappedPort(1883)}"
         ConfigFactory.invalidateCaches()
-        Ingest.run() match
+        Ingest.run(BatchId) match
           case Left(trouble) =>
             assert(trouble.msg.contains("Could not complete step: ingestion - get mqtt client ready"))
           case Right(summary) => fail("Expected failure")
@@ -92,7 +93,7 @@ class IngestIT extends FunSuite with TestContainersForEach:
         sys.props("ingestion.max-total-duration") = "3"
         ConfigFactory.invalidateCaches()
         publishRetained(mosquitto, 50, i => s"""{"potato":$i}""")
-        Ingest.run() match
+        Ingest.run(BatchId) match
           case Left(trouble)  => fail(s"Expected success, got $trouble")
           case Right(summary) => assertEquals(summary.causeOfDemise, TotalDurationExceeded)
         withAudit(mongo)(audit =>
@@ -109,7 +110,7 @@ class IngestIT extends FunSuite with TestContainersForEach:
           await(raw.createIndex(Indexes.ascending("payload"), IndexOptions().unique(true)).toFuture())
           await(raw.insertOne(Document("payload" -> "tomato")).toFuture())
           publishRetained(mosquitto, 1, _ => "tomato")
-          Ingest.run() match
+          Ingest.run(BatchId) match
             case Left(t)        => fail(s"Expected success, got $t")
             case Right(summary) =>
               assert(summary.causeOfDemise.isInstanceOf[CouldNotInsert])
@@ -135,11 +136,11 @@ class IngestIT extends FunSuite with TestContainersForEach:
           await(raw.createIndex(Indexes.ascending("payload"), IndexOptions().unique(true)).toFuture())
           await(raw.insertOne(Document("payload" -> "tomato")).toFuture())
           publishUnretained(mosquitto, 1, _ => "tomato")
-          Ingest.run()
+          Ingest.run(BatchId)
 
           await(raw.dropIndex("payload").toFuture())
           await(raw.deleteMany(Filters.empty()).toFuture())
-          Ingest.run() match
+          Ingest.run(BatchId) match
             case Left(t)        => fail(s"Expected success, got $t")
             case Right(summary) => assertEquals(summary.countMsgsInserted, 1L, "summary")
         withRaw(mongo)(raw => assertEquals(await(raw.countDocuments().toFuture()), 1L, "inserted msgs"))
@@ -153,7 +154,7 @@ class IngestIT extends FunSuite with TestContainersForEach:
         ConfigFactory.invalidateCaches()
 
         val killer = killAfter(2.seconds)(mosquitto.stop())
-        Ingest.run() match
+        Ingest.run(BatchId) match
           case Left(t)        => fail(s"Expected success, got $t")
           case Right(summary) => assert(summary.causeOfDemise.isInstanceOf[LostMqttConn], clue(summary))
         await(killer)
@@ -173,7 +174,7 @@ class IngestIT extends FunSuite with TestContainersForEach:
         val killer = killAfter(2.seconds):
           mongo.stop()
           publishUnretained(mosquitto, 1, _ => """{"n":99}""")
-        Ingest.run() match
+        Ingest.run(BatchId) match
           case Left(t)        => fail(s"Expected success, got $t")
           case Right(summary) =>
             assert(summary.causeOfDemise.isInstanceOf[CouldNotInsert], clue(summary))

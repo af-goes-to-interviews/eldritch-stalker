@@ -10,10 +10,12 @@ lazy val root = (project in file("."))
     semanticdbEnabled := true,
     scalacOptions += "-Wunused:imports",
     run / fork := true,
-    Compile / run / javaOptions += "-Des.homeDir=/tmp/pipeline",
+
+    Compile / run / javaOptions += "-Des.homeDir=/tmp/pipeline", // TODO: remove me
 
     Test / fork := true,
     Test / parallelExecution := false,
+    Test / unmanagedResourceDirectories += baseDirectory.value.getParentFile / "infrastructure" / "flyway" / "scripts",
 
     assembly / assemblyJarName := "eldritch-stalker.jar",
     assembly / assemblyMergeStrategy := {

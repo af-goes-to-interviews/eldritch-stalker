@@ -12,7 +12,6 @@ import dev.eldritchstalker.pipeline.domain.DlqDb.Name
 import dev.eldritchstalker.pipeline.domain.DomainRejectionReason
 import dev.eldritchstalker.pipeline.domain.StructuralRejectionReason
 import dev.eldritchstalker.pipeline.silver.Transform
-import dev.eldritchstalker.pipeline.silver.integration.kit.Pg
 import dev.eldritchstalker.pipeline.silver.integration.kit.PgFixture
 import munit.FunSuite
 import org.mongodb.scala.*
@@ -28,10 +27,11 @@ import java.nio.file.Path
 import java.time.Instant
 import scala.concurrent.Await
 import scala.concurrent.duration.DurationInt
-import scala.util.Using
 
 class TransformIT extends FunSuite with TestContainersForEach:
+
   override type Containers = MongoDBContainer and PostgreSQLContainer
+  private val BatchId: Long = -1L
 
   test("3 valid messages in bronze -> 3 valid messages in measurements, empty DLQ, audit numbers match, success"):
     withContainers:
@@ -57,7 +57,7 @@ class TransformIT extends FunSuite with TestContainersForEach:
           ).wasAcknowledged()
         then fail("Could not set up bronze")
 
-        Transform.run() match
+        Transform.run(BatchId) match
           case Left(t)       => fail(s"Expected success, got ${t.msg} instead")
           case Right(result) =>
             assertEquals(result.countRaw, 3L)
@@ -110,7 +110,7 @@ class TransformIT extends FunSuite with TestContainersForEach:
           ).wasAcknowledged()
         then fail("Could not set up bronze")
 
-        Transform.run() match
+        Transform.run(BatchId) match
           case Left(t)       => fail(s"Expected success, got ${t.msg} instead")
           case Right(result) =>
             assertEquals(result.countRaw, 7L)
@@ -152,9 +152,7 @@ class TransformIT extends FunSuite with TestContainersForEach:
         sys.props("spark.master") = "local[*]"
         ConfigFactory.invalidateCaches()
 
-        Using.resource(PgFixture(pg).conn): connection =>
-          Using.resource(connection.createStatement()): stmt =>
-            stmt.execute(Pg.CreateInstructions)
+        PgFixture(pg).createSchema()
 
   override def beforeAll(): Unit =
     Files.writeString(
@@ -172,7 +170,7 @@ class TransformIT extends FunSuite with TestContainersForEach:
     )
 
   private def raw(topic: String, payload: String) = Document(
-    "batch_id" -> BsonInt64(-1L),
+    "batch_id" -> BsonInt64(BatchId),
     "topic" -> topic,
     "received_at" -> Instant.now().toEpochMilli,
     "payload" -> payload,

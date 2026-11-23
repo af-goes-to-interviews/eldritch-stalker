@@ -33,7 +33,7 @@ import scala.util.control.NonFatal
 
 object Ingest extends LazyLogging:
   private case class Outsiders(mqttClient: MqttSubscriber, mongoClient: MongoClient)
-  private class State:
+  private class State(val batchId: Long):
     val counterReceived = AtomicLong(0)
     val counterInserted = AtomicLong(0)
     val latestActivityMarker = AtomicLong(System.nanoTime())
@@ -48,8 +48,8 @@ object Ingest extends LazyLogging:
 
   private val AllSensors = "sensors/#"
 
-  def run(): Either[IngestionTrouble, RunSummary] =
-    val state = State()
+  def run(batchId: Long): Either[IngestionTrouble, RunSummary] =
+    val state = State(batchId)
 
     configure().flatMap: cfg =>
       getReady(cfg, state).flatMap: outsiders =>
@@ -96,7 +96,6 @@ object Ingest extends LazyLogging:
       override def messageArrived(topic: String, message: MqttMessage): Unit =
         state.counterReceived.incrementAndGet()
 
-        // TODO: get batchID from Airflow (and document it)
         logger.debug(
           s"Received msg id=${message.getId} isDuplicate=${message.isDuplicate} isRetained=${message.isRetained} ",
         )
@@ -107,7 +106,7 @@ object Ingest extends LazyLogging:
               .getCollection(BronzeDb.RawCollectionName)
               .insertOne(
                 Document(
-                  "batch_id" -> BsonInt64(-1L),
+                  "batch_id" -> BsonInt64(state.batchId),
                   "topic" -> topic,
                   "received_at" -> Instant.now().toEpochMilli,
                   "payload" -> String(message.getPayload, UTF_8),
@@ -191,7 +190,7 @@ object Ingest extends LazyLogging:
           .getCollection(AuditDb.IngestionCollectionName)
           .insertOne(
             Document(
-              "batch_id" -> -1L,
+              "batch_id" -> state.batchId,
               "insert_ts" -> Date.from(Instant.now()),
               "received" -> state.counterReceived.get(),
               "inserted" -> state.counterInserted.get(),
@@ -203,7 +202,7 @@ object Ingest extends LazyLogging:
         5.seconds,
       )
     catch case NonFatal(e) => logger.error("Could not persist audit", e)
-    RunSummary(-1L, state.counterReceived.get(), state.counterInserted.get(), state.terminatedBy)
+    RunSummary(state.batchId, state.counterReceived.get(), state.counterInserted.get(), state.terminatedBy)
 
   private def cleanUpMqtt(mqtt: MqttSubscriber): Unit =
     try
