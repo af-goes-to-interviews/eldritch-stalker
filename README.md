@@ -50,6 +50,27 @@ docker exec mosquitto mosquitto_sub -d --cafile mosquitto/certs/ca.crt -h localh
 
 check the postgres schemas and users are created? \dn+, \du
 
+airflow Fernet key
+docker run --rm ed-airflow:3.4.0 \
+  python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+
+airflow Webserver secret key -> AIRFLOW_JWT_SECRET, AIRFLOW_SECRET_KEY
+openssl rand -hex 32
+
+airflow_uid = id -u
+
+airflow generated password for admin (ghostbusters) - airflow UI: 
+docker compose exec airflow-api-server \
+  cat /opt/airflow/simple_auth_manager_passwords.json.generated
+(seP5MzucftTPHbF9)
+
+check dag discovery:
+docker compose exec airflow-dag-processor airflow dags list
+
+dag logs: 
+docker compose logs airflow-scheduler
+
+---
 
 devicerino: sbt publishLocal
 entropynator and pipeline: sbt assembly
