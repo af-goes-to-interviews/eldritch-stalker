@@ -3,7 +3,8 @@ package dev.eldritchstalker.pipeline.gold.integration
 import com.dimafeng.testcontainers.PostgreSQLContainer
 import com.dimafeng.testcontainers.munit.TestContainersForAll
 import com.typesafe.config.ConfigFactory
-import dev.eldritchstalker.pipeline.gold.integration.kit.{ Measurement, PgFixture }
+import dev.eldritchstalker.pipeline.gold.integration.kit.Measurement
+import dev.eldritchstalker.pipeline.gold.integration.kit.PgFixture
 import munit.FunSuite
 import org.testcontainers.utility.DockerImageName
 

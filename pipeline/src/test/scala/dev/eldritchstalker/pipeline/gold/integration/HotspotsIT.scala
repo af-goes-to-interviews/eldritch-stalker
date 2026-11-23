@@ -3,13 +3,17 @@ package dev.eldritchstalker.pipeline.gold.integration
 import com.dimafeng.testcontainers.PostgreSQLContainer
 import com.dimafeng.testcontainers.munit.TestContainersForAll
 import com.typesafe.config.ConfigFactory
+import dev.eldritchstalker.pipeline.gold.integration.kit.AnomalyEpisode
+import dev.eldritchstalker.pipeline.gold.integration.kit.Device
+import dev.eldritchstalker.pipeline.gold.integration.kit.PgFixture
 import dev.eldritchstalker.pipeline.gold.integration.kit.TsGen.ts
-import dev.eldritchstalker.pipeline.gold.integration.kit.{ AnomalyEpisode, Device, PgFixture, TsLdGen }
+import dev.eldritchstalker.pipeline.gold.integration.kit.TsLdGen
 import munit.FunSuite
 import org.testcontainers.utility.DockerImageName
 
+import java.time.Instant
+import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import java.time.{ Instant, LocalDate }
 
 class HotspotsIT extends FunSuite with TestContainersForAll:
   override type Containers = PostgreSQLContainer

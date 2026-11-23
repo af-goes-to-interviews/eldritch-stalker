@@ -3,7 +3,9 @@ package dev.eldritchstalker.pipeline.gold.integration.kit
 import com.dimafeng.testcontainers.PostgreSQLContainer
 import dev.eldritchstalker.pipeline.config.Postgresql
 
-import java.sql.{ Connection, DriverManager, Timestamp }
+import java.sql.Connection
+import java.sql.DriverManager
+import java.sql.Timestamp
 import java.time.Instant
 import scala.collection.mutable.ArrayBuffer
 import scala.util.Using
@@ -24,6 +26,8 @@ class PgFixture(pg: PostgreSQLContainer):
     executeSql(String(getClass.getResourceAsStream("/R__refresh_anomaly_episode.sql").readAllBytes()))
     executeSql(String(getClass.getResourceAsStream("/R__hauntings.sql").readAllBytes()))
     executeSql(String(getClass.getResourceAsStream("/R__hotspots.sql").readAllBytes()))
+    executeSql(String(getClass.getResourceAsStream("/R__data_freshness.sql").readAllBytes()))
+    executeSql(String(getClass.getResourceAsStream("/R__device_monthly_summary.sql").readAllBytes()))
 
   def insertMeasurements(measurements: Seq[Measurement]): Unit =
     Using
@@ -169,6 +173,45 @@ class PgFixture(pg: PostgreSQLContainer):
         result
       .get
 
+  def findDataFreshness: ArrayBuffer[DataFreshness] =
+    Using
+      .Manager: use =>
+        val stmt = use(conn.prepareStatement("SELECT * FROM gold.data_freshness ORDER BY device_id"))
+        val rs = use(stmt.executeQuery())
+        val result = ArrayBuffer.empty[DataFreshness]
+
+        while rs.next() do
+          result += DataFreshness(
+            rs.getString("device_id"),
+            rs.getString("device_type"),
+            rs.getString("status"),
+            rs.getInt("count_measurements"),
+          )
+
+        result
+      .get
+
+  def findDeviceMonthlySummary: ArrayBuffer[DeviceMonthlySummary] =
+    Using
+      .Manager: use =>
+        val stmt = use(conn.prepareStatement("SELECT * FROM gold.device_monthly_summary"))
+        val rs = use(stmt.executeQuery())
+        val result = ArrayBuffer.empty[DeviceMonthlySummary]
+
+        while rs.next() do
+          result += DeviceMonthlySummary(
+            rs.getString("device_id"),
+            rs.getString("month"),
+            rs.getInt("prev_cnt_sus"),
+            rs.getInt("prev_cnt_total"),
+            rs.getDouble("prev_pct_sus"),
+            rs.getInt("cnt_sus"),
+            rs.getInt("cnt_total"),
+            rs.getDouble("pct_sus"),
+          )
+        result
+      .get
+
   def executeSql(str: String): Boolean =
     Using.resource(conn): conn =>
       Using.resource(conn.createStatement()): stmt =>
@@ -201,3 +244,16 @@ case class StagingRecord(
 case class Haunting(clusterId: String, devices: String, startTs: Instant, endTs: Instant)
 
 case class Hotspot(clusterId: String, devices: String, lastDay: Instant, count: Int)
+
+case class DataFreshness(deviceId: String, deviceType: String, status: String, countMeasurements: Int)
+
+case class DeviceMonthlySummary(
+    deviceId: String,
+    month: String,
+    prevSus: Int,
+    prevTotal: Int,
+    prevPctSus: Double,
+    sus: Int,
+    total: Int,
+    pctSus: Double,
+)

@@ -63,7 +63,7 @@ class IngestIT extends FunSuite with TestContainersForEach:
           assert(doc.get("topic").map(_.asString().getValue).contains("sensors/1"))
           assert(
             doc.get("batch_id").map(_.asInt64().getValue).contains(BatchId),
-          )  
+          )
 
   test("Config with mistyped mongodb connect str -> failure"):
     withContainers:
