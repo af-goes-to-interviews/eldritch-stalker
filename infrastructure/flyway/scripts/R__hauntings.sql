@@ -64,3 +64,9 @@ CREATE OR REPLACE VIEW gold.hauntings AS (
     HAVING
         COUNT(DISTINCT device_type) >= 2
 );
+
+COMMENT ON VIEW gold.hauntings IS 'Groups of at least two anomaly episodes from different device types in a 1 km radius, within a 7 minute winow (overlapping), based on the start of the anomaly episodes';
+COMMENT ON COLUMN gold.hauntings.cluster_id IS 'Cluster ID. Never NULL.';
+COMMENT ON COLUMN gold.hauntings.devices IS 'Comma-separated list of unique device IDs involved, in sorted order. Never NULL.';
+COMMENT ON COLUMN gold.hauntings.aprox_ts_start IS 'Start timestamp of the oldest anomaly in the haunting. UTC. Never NULL.';
+COMMENT ON COLUMN gold.hauntings.aprox_ts_end IS 'End timestamp of the newest anomaly in the haunting. UTC. Never NULL.';

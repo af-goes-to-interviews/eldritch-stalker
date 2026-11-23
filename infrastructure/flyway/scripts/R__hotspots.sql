@@ -5,7 +5,7 @@ OR replace view gold.hotspots AS (
             SELECT
                 cluster_id,
                 devices,
-                date_trunc ('day', aprox_ts_start at time zone 'UTC') AS ts,
+                date_trunc ('day', aprox_ts_start AT TIME zone 'UTC') AS ts,
                 COUNT(*) AS c
             FROM
                 gold.hauntings
@@ -30,9 +30,8 @@ OR replace view gold.hotspots AS (
             FROM
                 daily
         )
-    SELECT
-        distinct on (cluster_id, devices)
-        cluster_id,
+    SELECT DISTINCT
+        ON (cluster_id, devices) cluster_id,
         devices,
         ts AT TIME zone 'UTC' AS last_day,
         cnt_hauntings
@@ -40,5 +39,13 @@ OR replace view gold.hotspots AS (
         counted
     WHERE
         cnt_hauntings >= 10
-        order by cluster_id, devices, last_day desc
+    ORDER BY
+        cluster_id,
+        devices,
+        last_day desc
 );
+COMMENT ON VIEW gold.hotspots IS 'Streaks of at least 10 hauntings in a 30-day interval, counted given the starting date of the first haunting. One row per combination of cluster ID and involved devices, only the most recent is considered.';
+COMMENT ON COLUMN gold.hotspots.cluster_id IS 'Cluster ID. Never NULL.';
+COMMENT ON COLUMN gold.hotspots.devices IS 'Comma-separated list of unique device IDs involved, in sorted order. Never NULL.';
+COMMENT ON COLUMN gold.hotspots.last_day IS 'Last day of the 30-day interval. UTC. Never NULL.';
+COMMENT ON COLUMN gold.hotspots.cnt_hauntings IS 'Number of involved hauntings. Never NULL.';

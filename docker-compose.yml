@@ -46,6 +46,14 @@ services:
     volumes:
       - ./infrastructure/flyway/scripts:/flyway/sql:ro
     command: migrate
+  tbls:
+    image: ghcr.io/k1low/tbls:latest
+    profiles: ["tools"]
+    working_dir: /work
+    volumes:
+      - .:/work
+    env_file: .env
+    command: ["doc", "--rm-dist"]
   spark-job:
     image: apache/spark:4.1.4
     profiles: ["dev"]

@@ -87,3 +87,5 @@ AS $$
     ts_end = EXCLUDED.ts_end;
 $$
 ;
+COMMENT ON FUNCTION gold.refresh_anomaly_episodes(BIGINT) IS
+  'Upserts anomaly episodes (3+ consecutive suspicious measurements per device) in a given batch (parameter batch_id). Idempotent: rerunning the same batch yields the same rows. Episodes continuing from an earlier batch are extended via ON CONFLICT (device_id, seq_start), updating seq_end and ts_end. Writes gold.anomaly_episodes. Returns nothing.';

@@ -194,7 +194,7 @@ class PgFixture(pg: PostgreSQLContainer):
   def findDeviceMonthlySummary: ArrayBuffer[DeviceMonthlySummary] =
     Using
       .Manager: use =>
-        val stmt = use(conn.prepareStatement("SELECT * FROM gold.device_monthly_summary"))
+        val stmt = use(conn.prepareStatement("SELECT * FROM gold.device_monthly_summary ORDER BY device_id, month DESC"))
         val rs = use(stmt.executeQuery())
         val result = ArrayBuffer.empty[DeviceMonthlySummary]
 
