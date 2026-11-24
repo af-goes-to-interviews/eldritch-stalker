@@ -21,6 +21,27 @@ x-airflow-common: &airflow-common
     - /var/run/docker.sock:/var/run/docker.sock
     
 services:
+  entropynator:
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      JAVA_TOOL_OPTIONS: >-
+        -Dentropynator.mqtt.username=${MQTT_ENTROPYNATOR_USR}
+        -Dentropynator.mqtt.password=${MQTT_ENTROPYNATOR_PSWD}
+        -Dentropynator.fleet.registry=/app/config/iot-devices-fleet.json
+        -Dentropynator.certs=/app/certs/ca.crt
+        -Dentropynator.chaos.percentage=13
+        -Dentropynator.homeDir=/app/output
+    volumes:
+      - ./data/entropynator:/app/output
+    build:
+      context: .
+      dockerfile: entropynator/Dockerfile
+      args:
+        USER_ID: ${USER_ID}
+        GROUP_ID: ${GROUP_ID}
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: mosquitto

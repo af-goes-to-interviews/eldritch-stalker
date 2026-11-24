@@ -78,6 +78,11 @@ docker compose exec airflow-dag-processor airflow dags list
 dag logs: 
 docker compose logs airflow-scheduler
 
+for entropynator: 
+mkdir -p data/entropynator
+export USER_ID="$(id -u)"
+export GROUP_ID="$(id -g)"
+
 ---
 
 devicerino: sbt publishLocal
@@ -119,6 +124,7 @@ ctrl+d
 
 truncate silver.measurements;
 truncate silver.staging_measurements;
+truncate gold.anomaly_episodes;
 
 2) run Entropynator, leave it running for a couple minutes
 

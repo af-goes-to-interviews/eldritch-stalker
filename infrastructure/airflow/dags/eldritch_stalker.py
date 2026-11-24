@@ -10,8 +10,8 @@ from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
 with DAG(
     dag_id="eldritch_stalker",
     description="Orchestrates the Eldritch Stalker IoT data pipeline",
-    start_date=datetime(2026, 1, 1),
-    schedule=None,
+    start_date=datetime(2026, 1, 1), 
+    schedule="*/3 * * * *",
     catchup=False,
     max_active_runs=1,
     tags=["eldritch-stalker", "iot"],
