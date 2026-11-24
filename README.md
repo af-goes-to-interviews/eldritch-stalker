@@ -32,11 +32,13 @@ sudo chown 1883:1883 config/mosquitto_acl
 sudo chmod 600 config/mosquitto_acl
 
 -> create certs 
+- [ ] application.conf for mqtt certs path - make that a .env entry pass just the key
 
 openssl req -new -x509 -days 365 -nodes -newkey rsa:4096 -keyout ca.key -out ca.crt -subj "/CN=local-ca"
 openssl genrsa -out server.key 2048
 openssl req -new -key server.key -out server.csr -subj "/CN=localhost"
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 365 -extfile <(printf "subjectAltName=DNS:localhost,IP:127.0.0.1")
+openssl x509 -req -in server.csr -CA infrastructure/mosquitto/certs/ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 365 -extfile <(printf "subjectAltName=DNS:localhost,DNS:mosquitto,IP:127.0.0.1")
 
 sudo chown 1883:1883 certs/server.crt
 sudo chmod 600 certs/server.crt 
@@ -59,10 +61,13 @@ openssl rand -hex 32
 
 airflow_uid = id -u
 
+DOCKER_GID=stat -c '%g' /var/run/docker.sock
+
 airflow generated password for admin (ghostbusters) - airflow UI: 
 docker compose exec airflow-api-server \
   cat /opt/airflow/simple_auth_manager_passwords.json.generated
 (seP5MzucftTPHbF9)
+/opt/airflow/simple_auth_manager_passwords.json.generated
 
 check dag discovery:
 docker compose exec airflow-dag-processor airflow dags list
@@ -84,6 +89,8 @@ _2_ docs
 - [ ] idempotent writes (in case of airflow retry): silver writes the df to a staging table, then the "simple non-spark" pg connectors does a "merge on conflict do nothing" to the "real silver table" -> getting rid of inter-batch duplicates, as well
 - [ ] limitations: deduplication happens between structure and domain validations, so if a message is emitted multiple times with the same device ID and sequence, sometimes with a valid payload, sometimes with an invalid one, there's no guarantee that deduplication will leave behind a valid one (ordering by ingestion_ts and string payload)
 - [ ] device clusters are derived at read time (it's a view) with DBSCAN at 1 km (chains can exceed 1 km); cluster ID is the smallest device_id in the cluster
+
+! docs/pg -> link to the README
 
 _3_ scripts
 - [ ] setup.sh with everything
