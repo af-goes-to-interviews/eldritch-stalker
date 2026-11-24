@@ -1,14 +1,11 @@
 import os
 from datetime import datetime 
+from datetime import timedelta
 
-from airflow.sdk import DAG, task, literal
+from airflow.sdk import DAG, task
 from airflow.providers.postgres.hooks.postgres import PostgresHook
 from airflow.providers.docker.operators.docker import DockerOperator
-
-from docker.types import Mount 
-
-from dotenv import dotenv_values
-env_vars = dotenv_values("/opt/airflow/dags/.env")
+from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
 
 with DAG(
     dag_id="eldritch_stalker",
@@ -17,14 +14,20 @@ with DAG(
     schedule=None,
     catchup=False,
     max_active_runs=1,
-    tags=["eldritch-stalker", "iot"]
+    tags=["eldritch-stalker", "iot"],
+    default_args={"retries": 2, "retry_delay": timedelta(seconds=90), "execution_timeout": timedelta(minutes=7)}
 ) as dag: 
 
-    @task 
-    def sanity_check():
-        print("Eldritch Stalker connection is alive.")
+    required_secrets = [
+        "MONGO_PIPELINE_PASSWORD", "PIPELINE_PASSWORD", "MQTT_PIPELINE_USR", "MQTT_PIPELINE_PSWD"
+    ]
+    secrets = {k: os.environ[k] for k in required_secrets}
+    required_non_secrets = [
+        "MQTT_CA_CERT_PATH"
+    ]
+    non_secrets = {k: os.environ[k] for k in required_non_secrets}
 
-    @task 
+    @task(execution_timeout=timedelta(minutes=1)) 
     def allocate_batch_id() -> int:
         postgres = PostgresHook(postgres_conn_id="stalking_db")
 
@@ -34,7 +37,7 @@ with DAG(
         print(f"Allocated batch ID: {batch_id}")
 
         return batch_id
- 
+
     ingest = DockerOperator(
         task_id="ingest",
         image="ed-pipeline:latest",
@@ -47,47 +50,50 @@ with DAG(
         ],
         docker_url="unix://var/run/docker.sock",
         network_mode="eldritch-stalker_default",
-        environment={
-            "MONGO_PIPELINE_PASSWORD": env_vars.get("MONGO_PIPELINE_PASSWORD"),
-            "PIPELINE_PASSWORD": env_vars.get("PIPELINE_PASSWORD"),
-            "MQTT_PIPELINE_USR": env_vars.get("MQTT_PIPELINE_USR"),
-            "MQTT_PIPELINE_PSWD": env_vars.get("MQTT_PIPELINE_PSWD"),
-            "MQTT_CA_CERT": env_vars.get("MQTT_CA_CERT"),
-        },
+        private_environment=secrets,
+        environment=non_secrets,
         auto_remove="success",
-        mount_tmp_dir=False
+        mount_tmp_dir=False,
+        execution_timeout=timedelta(minutes=2)
     )
 
     transform = DockerOperator(
-            task_id="transform",
-            image="ed-pipeline:latest",
-            entrypoint=[
-                "/opt/spark/bin/spark-submit",
-                "--master",
-                "local[*]",
-                "--driver-memory",
-                "2g",
-                "--class",
-                "dev.eldritchstalker.pipeline.EldritchStalker",
-                "/opt/app/job.jar"                
-            ],
-            command=[
-                "transform",
-                "{{ ti.xcom_pull(task_ids='allocate_batch_id') }}"
-            ],
-            docker_url="unix://var/run/docker.sock",
-            network_mode="eldritch-stalker_default",
-            environment={
-                "MONGO_PIPELINE_PASSWORD": env_vars.get("MONGO_PIPELINE_PASSWORD"),
-                "PIPELINE_PASSWORD": env_vars.get("PIPELINE_PASSWORD"),
-                "MQTT_PIPELINE_USR": env_vars.get("MQTT_PIPELINE_USR"),
-                "MQTT_PIPELINE_PSWD": env_vars.get("MQTT_PIPELINE_PSWD"),
-                "MQTT_CA_CERT": env_vars.get("MQTT_CA_CERT"),
-            },
-            auto_remove="success",
-            mount_tmp_dir=False
-        )
+        task_id="transform",
+        image="ed-pipeline:latest",
+        entrypoint=[
+            "/opt/spark/bin/spark-submit",
+            "--master",
+            "local[*]",
+            "--driver-memory",
+            "2g",
+            "--class",
+            "dev.eldritchstalker.pipeline.EldritchStalker",
+            "/opt/app/job.jar"                
+        ],
+        command=[
+            "transform",
+            "{{ ti.xcom_pull(task_ids='allocate_batch_id') }}"
+        ],
+        docker_url="unix://var/run/docker.sock",
+        network_mode="eldritch-stalker_default",
+        private_environment=secrets,
+        environment=non_secrets,
+        auto_remove="success",
+        mount_tmp_dir=False,
+        execution_timeout=timedelta(minutes=2.5)
+    )
+
+    refresh_anomalies = SQLExecuteQueryOperator(
+        task_id="refresh_anomalies",
+        conn_id="stalking_db",
+        sql="""
+            SELECT gold.refresh_anomaly_episodes(
+                {{ ti.xcom_pull(task_ids='allocate_batch_id') }}
+            );            
+            """,
+        execution_timeout=timedelta(minutes=1)
+    )
 
     batch_id = allocate_batch_id()
 
-    batch_id >> ingest >> transform
+    batch_id >> ingest >> transform >> refresh_anomalies
