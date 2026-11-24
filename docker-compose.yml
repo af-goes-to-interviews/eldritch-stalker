@@ -11,12 +11,37 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: ghostbusters:admin
     AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api-server:8080/execution/
+  env_file: .env
+  group_add:
+    - "${DOCKER_GID}"
   volumes:
     - ./infrastructure/airflow/dags:/opt/airflow/dags
     - ./infrastructure/airflow/logs:/opt/airflow/logs
     - airflow_home:/opt/airflow
-
+    - /var/run/docker.sock:/var/run/docker.sock
+    
 services:
+  entropynator:
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      JAVA_TOOL_OPTIONS: >-
+        -Dentropynator.mqtt.username=${MQTT_ENTROPYNATOR_USR}
+        -Dentropynator.mqtt.password=${MQTT_ENTROPYNATOR_PSWD}
+        -Dentropynator.fleet.registry=/app/config/iot-devices-fleet.json
+        -Dentropynator.certs=/app/certs/ca.crt
+        -Dentropynator.chaos.percentage=13
+        -Dentropynator.homeDir=/app/output
+    volumes:
+      - ./data/entropynator:/app/output
+    build:
+      context: .
+      dockerfile: entropynator/Dockerfile
+      args:
+        USER_ID: ${USER_ID}
+        GROUP_ID: ${GROUP_ID}
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: mosquitto
@@ -48,7 +73,7 @@ services:
       - .env
     ports:
       - "27017:27017"  
-  flyway_silver:
+  flyway:
     image: flyway/flyway:13.12.2-alpine 
     profiles: ["upgrade"]
     depends_on:

@@ -11,21 +11,26 @@ object EldritchStalker extends LazyLogging:
     println("HELLO")
     logger.info("Hello")
 
-    val batchId = 1
+    if args.length != 2 then
+      logger.error(s"Expected two arguments: step and batch ID, instead got ${args.mkString(", ")}.")
+      sys.exit(2)
+    else
+      logger.info(s"Received args: ${args.mkString(", ")}")
+      val choice = args.head
 
-    args.headOption match
-      case Some(choice) =>
-        choice match
-          case "ingest" =>
-            thing(Ingest.run(batchId))
-          case "transform" =>
-            thing(Transform.run(batchId))
-          case _ =>
-            logger.error("Unknown choice")
-            sys.exit(2)
-      case None =>
-        logger.error("Choice was not supplied")
-        sys.exit(2)
+      args(1).toLongOption match
+        case None =>
+          logger.error("Batch ID argument is not a valid number")
+          sys.exit(2)
+        case Some(batchId) =>
+          choice match
+            case "ingest" =>
+              thing(Ingest.run(batchId))
+            case "transform" =>
+              thing(Transform.run(batchId))
+            case _ =>
+              logger.error("Unknown choice")
+              sys.exit(2)
 
   private def thing(result: Either[Trouble, Any]): Unit =
     sys.exit(if result.isRight then 0 else 1)

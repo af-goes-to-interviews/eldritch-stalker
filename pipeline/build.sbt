@@ -11,8 +11,6 @@ lazy val root = (project in file("."))
     scalacOptions += "-Wunused:imports",
     run / fork := true,
 
-    Compile / run / javaOptions += "-Des.homeDir=/tmp/pipeline", // TODO: remove me
-
     Test / fork := true,
     Test / parallelExecution := false,
     Test / unmanagedResourceDirectories += baseDirectory.value.getParentFile / "infrastructure" / "flyway" / "scripts",

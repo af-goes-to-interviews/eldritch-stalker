@@ -1,3 +1,5 @@
+import sbtassembly.MergeStrategy
+
 ThisBuild / scalaVersion := "3.3.8"
 
 lazy val root = (project in file("."))
@@ -6,6 +8,13 @@ lazy val root = (project in file("."))
     semanticdbEnabled := true,
     scalacOptions += "-Wunused:imports",
     run / fork := true,
+
+    assembly / assemblyJarName := "entropynator.jar",
+    assembly / assemblyMergeStrategy := {
+      case "module-info.class" => MergeStrategy.discard
+      case path => (assembly / assemblyMergeStrategy).value(path)
+    },
+
     libraryDependencies ++= Seq(
       "dev.eldritchstalker" %% "devicerino" % "0.0.7",
       "org.eclipse.paho" % "org.eclipse.paho.client.mqttv3" % "1.2.5",

@@ -1,44 +1,16 @@
 package dev.eldritchstalker.entropynator.mqtt
 
 import com.typesafe.scalalogging.LazyLogging
-import org.eclipse.paho.client.mqttv3.MqttClient
-import org.eclipse.paho.client.mqttv3.MqttConnectOptions
-import org.eclipse.paho.client.mqttv3.MqttException
-import org.eclipse.paho.client.mqttv3.MqttMessage
+import org.eclipse.paho.client.mqttv3.{ MqttClient, MqttConnectOptions, MqttException, MqttMessage }
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
 
-import java.nio.file.Files
-import java.nio.file.Path
+import java.nio.file.{ Files, Path }
 import java.security.KeyStore
 import java.security.cert.CertificateFactory
-import javax.net.ssl.SSLContext
-import javax.net.ssl.TrustManagerFactory
-import scala.jdk.CollectionConverters.CollectionHasAsScala
+import javax.net.ssl.{ SSLContext, TrustManagerFactory }
 import scala.util.Using
 
 object Publisher extends LazyLogging:
-  private def loadDotEnv(path: Path): Map[String, String] =
-    Files
-      .readAllLines(path)
-      .asScala
-      .iterator
-      .map(_.trim)
-      .filter(l => l.nonEmpty && !l.startsWith("#") && l.contains("="))
-      .map: line =>
-        val Array(k, v) = line.split("=", 2)
-        k.trim -> v.trim.stripPrefix("\"").stripSuffix("\"")
-      .toMap
-
-  private val dotEnv: Map[String, String] =
-    val property = "entropynator.env"
-
-    sys.props.get(property) match
-      case Some(p) =>
-        val path = Path.of(p)
-        if !Files.isRegularFile(path) then sys.error(s".env file not found at location $path")
-        loadDotEnv(path)
-      case None => sys.error(property + " system property is missing")
-
   private val certs: Path =
     val property = "entropynator.certs"
 
@@ -48,6 +20,17 @@ object Publisher extends LazyLogging:
         if !Files.isReadable(path) then sys.error(s"ca.crt not found at location $path")
         else path
       case None => sys.error(property + " system property is missing")
+
+  private val mqttUsername: String =
+    strProperty("entropynator.mqtt.username")
+
+  private val mqttPassword: String =
+    strProperty("entropynator.mqtt.password")
+
+  private def strProperty(name: String): String =
+    sys.props.get(name) match
+      case Some(str) => str
+      case None      => sys.error(s"$name system property is missing")
 
   private def sslContext(caPath: Path): SSLContext =
     val ca = Using.resource(Files.newInputStream(caPath)): in =>
@@ -63,7 +46,7 @@ object Publisher extends LazyLogging:
     ctx
 
   private val publisher: MqttClient =
-    MqttClient("ssl://localhost:8883", "entropynator", MemoryPersistence())
+    MqttClient("ssl://mosquitto:8883", "entropynator", MemoryPersistence())
 
   def connect(): Unit =
     try
@@ -83,8 +66,8 @@ object Publisher extends LazyLogging:
     options.setConnectionTimeout(10)
     options.setKeepAliveInterval(30)
     options.setHttpsHostnameVerificationEnabled(true)
-    options.setUserName(dotEnv("MQTT_ENTROPYNATOR_USR"))
-    options.setPassword(dotEnv("MQTT_ENTROPYNATOR_PSWD").toCharArray)
+    options.setUserName(mqttUsername)
+    options.setPassword(mqttPassword.toCharArray)
     options.setSocketFactory(sslContext(certs).getSocketFactory)
 
     options
