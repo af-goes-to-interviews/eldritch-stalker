@@ -37,9 +37,9 @@ with DAG(
  
     ingest = DockerOperator(
         task_id="ingest",
-        image="eclipse-temurin:21-jre",
+        image="ed-pipeline:latest",
+        entrypoint=["java"],
         command=[
-            "java",
             "-jar",
             "/opt/app/job.jar",
             "ingest",
@@ -47,20 +47,6 @@ with DAG(
         ],
         docker_url="unix://var/run/docker.sock",
         network_mode="eldritch-stalker_default",
-        mounts=[
-            Mount(
-                source="/home/af/Documents/Projects/Portfolio/eldritch-stalker/pipeline/target/scala-3.3.8/eldritch-stalker.jar",
-                target="/opt/app/job.jar",
-                type="bind",
-                read_only=True 
-            ),
-            Mount(
-                source="/home/af/Documents/Projects/Portfolio/eldritch-stalker/infrastructure/mosquitto/certs/ca.crt",
-                target="/opt/app/certs/ca.crt",
-                type="bind",
-                read_only=True
-            )
-        ],
         environment={
             "MONGO_PIPELINE_PASSWORD": env_vars.get("MONGO_PIPELINE_PASSWORD"),
             "PIPELINE_PASSWORD": env_vars.get("PIPELINE_PASSWORD"),
@@ -72,6 +58,36 @@ with DAG(
         mount_tmp_dir=False
     )
 
+    transform = DockerOperator(
+            task_id="transform",
+            image="ed-pipeline:latest",
+            entrypoint=[
+                "/opt/spark/bin/spark-submit",
+                "--master",
+                "local[*]",
+                "--driver-memory",
+                "2g",
+                "--class",
+                "dev.eldritchstalker.pipeline.EldritchStalker",
+                "/opt/app/job.jar"                
+            ],
+            command=[
+                "transform",
+                "{{ ti.xcom_pull(task_ids='allocate_batch_id') }}"
+            ],
+            docker_url="unix://var/run/docker.sock",
+            network_mode="eldritch-stalker_default",
+            environment={
+                "MONGO_PIPELINE_PASSWORD": env_vars.get("MONGO_PIPELINE_PASSWORD"),
+                "PIPELINE_PASSWORD": env_vars.get("PIPELINE_PASSWORD"),
+                "MQTT_PIPELINE_USR": env_vars.get("MQTT_PIPELINE_USR"),
+                "MQTT_PIPELINE_PSWD": env_vars.get("MQTT_PIPELINE_PSWD"),
+                "MQTT_CA_CERT": env_vars.get("MQTT_CA_CERT"),
+            },
+            auto_remove="success",
+            mount_tmp_dir=False
+        )
+
     batch_id = allocate_batch_id()
 
-    batch_id >> ingest
+    batch_id >> ingest >> transform
