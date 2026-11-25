@@ -1,13 +1,9 @@
 FROM alpine/java:21-jre
 
-ARG USER_ID
-ARG GROUP_ID
+RUN addgroup -S -g 12345 entropynator && \
+    adduser -S -u 12345 -G entropynator entropynator
 
-RUN addgroup -S -g "$GROUP_ID" entropynator && \
-    adduser -S -u "$USER_ID" -G entropynator entropynator
-
-WORKDIR /app
-RUN mkdir output && chown entropynator:entropynator output
+WORKDIR /app 
 
 COPY entropynator/target/scala-3.3.8/entropynator.jar /app/entropynator.jar
 COPY config/iot-devices-fleet.json /app/config/iot-devices-fleet.json

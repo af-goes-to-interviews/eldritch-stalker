@@ -36,12 +36,10 @@ services:
         -Dentropynator.homeDir=/app/output
     volumes:
       - ./data/entropynator:/app/output
+    user: "${USER_ID:-1000}:${GROUP_ID:-1000}"
     build:
       context: .
-      dockerfile: entropynator/Dockerfile
-      args:
-        USER_ID: ${USER_ID}
-        GROUP_ID: ${GROUP_ID}
+      dockerfile: entropynator/Dockerfile 
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: mosquitto

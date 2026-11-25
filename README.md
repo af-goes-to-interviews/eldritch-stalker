@@ -17,7 +17,7 @@ _1_ coding
 docker run --rm -it -v "$(pwd)/config:/mosquitto/config" eclipse-mosquitto:2 \
   mosquitto_passwd -c /mosquitto/config/passwd entropynator
 
-docker run --rm -it -v "$(pwd)/config:/mosquitto/config" eclipse-mosquitto:2 \
+docker run --rm -it -v "$(pwd)/infrastructure/mosquitto/config:/mosquitto/config" eclipse-mosquitto:2 \
   mosquitto_passwd /mosquitto/config/passwd pipeline
 
 docker run --rm -it -v "$(pwd)/config:/mosquitto/config" eclipse-mosquitto:2 \
@@ -80,8 +80,7 @@ docker compose logs airflow-scheduler
 
 for entropynator: 
 mkdir -p data/entropynator
-export USER_ID="$(id -u)"
-export GROUP_ID="$(id -g)"
+printf 'USER_ID=%s\nGROUP_ID=%s\n' "$(id -u)" "$(id -g)" >> .env
 
 ---
 
