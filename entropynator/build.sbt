@@ -16,7 +16,7 @@ lazy val root = (project in file("."))
     },
 
     libraryDependencies ++= Seq(
-      "dev.eldritchstalker" %% "devicerino" % "0.0.7",
+      "dev.eldritchstalker" %% "devicerino" % "0.0.9",
       "org.eclipse.paho" % "org.eclipse.paho.client.mqttv3" % "1.2.5",
       "com.lihaoyi" %% "upickle" % "4.4.3",
       "com.typesafe.scala-logging" %% "scala-logging" % "3.9.6",

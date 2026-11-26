@@ -40,6 +40,7 @@ services:
     build:
       context: .
       dockerfile: entropynator/Dockerfile 
+    image: ed-entropynator:latest
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: mosquitto

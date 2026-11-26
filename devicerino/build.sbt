@@ -4,7 +4,7 @@ ThisBuild / organization := "dev.eldritchstalker"
 lazy val root = (project in file("."))
   .settings(
     name := "devicerino",
-    version := "0.0.8",
+    version := "0.0.9",
     semanticdbEnabled := true,
     scalacOptions += "-Wunused:imports",
     run / fork := true,

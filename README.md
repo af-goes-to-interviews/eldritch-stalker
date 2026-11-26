@@ -1,17 +1,32 @@
 # spectral-flow
 
+---
+./scripts/setup.sh
+
+docker compose up -d mongo postgres mosquitto
+
+./scripts/configure-airflow.sh
+./scripts/mosquitto-subscribe.sh
+
+docker compose up -d entropynator
+
+docker compose up -d airflow-init
+
+docker compose up -d airflow-dag-processor airflow-triggerer airflow-scheduler airflow-api-server 
+
+airflow gui at:http://localhost:8080/dags/eldritch_stalker
+username: ghostbusters
+password: docker compose exec airflow-api-server \
+  cat /opt/airflow/simple_auth_manager_passwords.json.generated
+
+
+
 ----
 bunch of TODOs
 
 _1_ coding
 
-- [ ] get these into a setup.sh
-- [ ] use the coloured logging from gringotts
-- [ ] use passwords from .env to generate mosquitto passwd file
-- [ ] entropynator_run.sh -> system property: -Dentropynator.env=a/b/.env
-- [ ] @silver: order of validations (also document them) to avoid ambiguity
-- [ ] @silver: validation of ranges for measuremnt per device type unit (e.g. temperature in celsius in [-50, 50])
-
+ 
 -> create users 
 
 docker run --rm -it -v "$(pwd)/config:/mosquitto/config" eclipse-mosquitto:2 \
@@ -37,7 +52,6 @@ sudo chmod 600 config/mosquitto_acl
 openssl req -new -x509 -days 365 -nodes -newkey rsa:4096 -keyout ca.key -out ca.crt -subj "/CN=local-ca"
 openssl genrsa -out server.key 2048
 openssl req -new -key server.key -out server.csr -subj "/CN=localhost"
-openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 365 -extfile <(printf "subjectAltName=DNS:localhost,IP:127.0.0.1")
 openssl x509 -req -in server.csr -CA infrastructure/mosquitto/certs/ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 365 -extfile <(printf "subjectAltName=DNS:localhost,DNS:mosquitto,IP:127.0.0.1")
 
 sudo chown 1883:1883 certs/server.crt
@@ -80,9 +94,18 @@ docker compose logs airflow-scheduler
 
 for entropynator: 
 mkdir -p data/entropynator
-printf 'USER_ID=%s\nGROUP_ID=%s\n' "$(id -u)" "$(id -g)" >> .env
+printf '\n\nUSER_ID=%s\nGROUP_ID=%s\n' "$(id -u)" "$(id -g)" >> .env
 
+setup section:
+repository = deployment root
 ---
+
+create the airflow db conn:
+source .env
+
+docker compose exec airflow-scheduler \
+    airflow connections add stalking_db \
+    --conn-uri "postgresql://pipeline:${PIPELINE_PASSWORD}@postgres:5432/stalking"
 
 devicerino: sbt publishLocal
 entropynator and pipeline: sbt assembly
@@ -104,12 +127,19 @@ _3_ scripts
 - [ ] setup.sh with everything
 - [ ] upgrade.sh with sbt assembly and publishLocal + flyway 
 
+setup.sh responsabilities:
+- [x] Check prerequisites (Docker, Compose, OpenSSL).
+- [x] Create .env from generated secrets, without overwriting existing credentials.
+- [x] Create required host directories.
+- [x] Generate the Mosquitto password file.
+- [x] Set appropriate permissions.
+- [ ] Build jars
+- [ ] Validate that required configuration files exist.
+
 - security: 
 mosquitto: 2 users created in setup.sh + acl + tls
 dbs: non-superuser users for pipeline + migrator
-
-_4_ could be useful: 
-- make device_cluster a materialized view and refresh it via a on-insert in devices trigger
+ 
 
 - e2e testing with Entropynator: 
 1) clean dbs 
