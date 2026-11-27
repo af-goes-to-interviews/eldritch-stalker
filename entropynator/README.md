@@ -1,122 +1,72 @@
-## entropynator
+# Entropynator
 
-Lightweight test-data generator the publishes valid and broken messages to an MQTT broker
+## What's this?
 
---------------
+A lightweight test-data generator that publishes valid and broken messages to an MQTT broker.
 
-system properties: 
--Dentropynator.env=a/b/.env
--Dentropynator.certs=c/d/ca.crt
--Dentropynator.fleet.registry=config/iot-devices-fleet.json
--Dentropynator.homeDir= -->logs will be here (in logs dir) + summary json will be written here summary_ts.json
--Dentropynator.chaos.percentage=[1,100]
+## What can it do?
 
-###  known limitations/constraints:
-- validation of iot-devices-fleet.json: duplicate device IDs can mask other problems and vice-versa
-- messages are valid UTF-8 JSON 
+Loads a configuration file with information about the devices that are part of the IoT fleet, from the path specified by the `entropynator.fleet.registry` system property. Based on this device configuration, it generates messages on their behalf and publishes them to their specific MQTT topics, at their configured intervals (see [devicerino's README](../devicerino/README.md) for more details). It works continuously until terminated.
 
-### fleet config
-type, device ID, coords, IANA zone
-+ example 
+### Broken messages
 
+A system property named `entropynator.chaos.percentage` controls the percentage of broken messages (must be set in the interval [1, 100]) that will be generated. It can be adjusted from the file `docker-compose.yml`.
 
-### ts field
-- all device types have the timestamp field named the same, "ts"
-- valid:
-    - string, instant with offset/Z - strict RFC 3339 (iso 8601)
-    - string, utc instant (unix timestamp in seconds)
-    - numeric, utc instant (unix timestamp in seconds)
-- invalid: 
-    - string, local datetime (no offset/Z) - can't know if it's utc or local time and won't gamble it
-    - string, date time with Z - in the far future
-    - string, date time with Z - in the far past
-    - string, date time with Z - incorrect format
-    - string, local date
-    - string, local time
-    - feb 30
-    - empty
-    - null
-    - wrong type 
-    - missing
-    - numeric: 0, -5, number bigger than now (window of 5 years, past|future)
+A broken message can be obtained in various ways:
+* NULL/empty values
+* missing mandatory fields
+* values of a wrong data type (e.g. a boolean instead of an integer)
+* out of range values 
 
-pipeline @silver level:
-- string - instant with offset/z -> accepted
-- numeric - considered utc instant (unix timestamp) -> accepted if it's within a reasonable interval of 10 years let's say
-- string - local datetime, date, time -> rejected (dlq)
-- window of valid timestamps: [10 years ago, 5 minutes in the future]; now = ingestion timestamp of the message
+Each broken message has a rejection reason attached, which will be published in a [summary](#summary-file) created when the application exits.
 
-! store these @silver
-- event time utc (instant)
-- tz
+#### Rejection reasons
 
-### invalid fields:
-- for all: missing, empty, null, wrong type
-1) schema_version
-2) device_id
-3) seq
-4) ts 
-5) measurement
+Common rejection reasons:
 
-! order of validation:
-malformed payload
-schema version
-device ID
-seq 
-ts
-measurement
-seq conflict - dropped
-
-! general order:
-malformed payload
-missing field
-null value
-wrong data type
-
-
-|field | data types | missing | null | wrong type|
+|field | data type | missing RR| null/blank RR| wrong type RR| 
 |---|---|---|---|---|
-|schema_version|int|SCHEMA_VERSION_MISSING|SCHEMA_VERSION_NOT_SET|SCHEMA_VERSION_WRONG_TYPE|
-|seq|long|SEQ_MISSING|SEQ_NOT_SET|SEQ_WRONG_TYPE|
-|device_id|str|DEVICE_ID_MISSING|DEVICE_ID_NOT_SET|DEVICE_ID_WRONG_TYPE|
-|ts| str or long|TS_MISSING|TS_NOT_SET|TS_WRONG_TYPE|
-|measurement|float|MEASUREMENT_MISSING|MEASUREMENT_NOT_SET|MEASUREMENT_WRONG_TYPE|
+|schema_version|int|MISSING_SCHEMA_VERSION|NOT_SET_SCHEMA_VERSION|WRONG_TYPE_SCHEMA_VERSION|
+|seq|long|MISSING_SEQUENCE|NOT_SET_SEQUENCE|WRONG_TYPE_SEQUENCE|
+|device_id|string|MISSING_DEVICE_ID|NOT_SET_DEVICE_ID|WRONG_TYPE_DEVICE_ID|
+|ts|string or long|MISSING_TIMESTAMP|NOT_SET_TIMESTAMP|WRONG_TYPE_TIMESTAMP|
+|measurement|float|MISSING_MEASUREMENT|NOT_SET_MEASUREMENT|WRONG_TYPE_MEASUREMENT|
 
+Specific rejection reasons:
+* `MALFORMED_PAYLOAD`: the message can't be parsed as valid JSON
+* `UNSUPPORTED_SCHEMA_VERSION`: pipeline doesn't recognise the schema version
+* `UNKNOWN_DEVICE_ID`: the device ID is not present in the fleet registry configuration file
+* `OUT_OF_RANGE_SEQUENCE`: less than 1
+* `OUT_OF_RANGE_TIMESTAMP`: older than 5 years, newer than a year (considering the current time)
+* `OUT_OF_RANGE_MEASUREMENT`: outside the valid measurement range, as defined in the devicerino project (check its [README](../devicerino/README.md))
 
-! store rejection reason @dlq
-Rejection reasons:
-SEQ_CONFLICT --> same (deviceId, seq) but different payload
-MALFORMED_PAYLOAD
-SCHEMA_VERSION_UNSUPPORTED
-SCHEMA_VERSION_MISSING
-SCHEMA_VERSION_WRONG_TYPE
-DEVICE_ID_WRONG_TYPE
-DEVICE_ID_MISSING
-DEVICE_ID_UNKNOWN
-SEQ_WRONG_TYPE
-SEQ_MISSING
-SEQ_OUT_OF_RANGE
-TS_MISSING
-TS_UNPARSEABLE
-TS_OUT_OF_RANGE
-MEASUREMENT_WRONG_TYPE
-MEASUREMENT_MISSING
-MEASUREMENT_OUT_OF_RANGE
+### Summary file
 
-### message
-* fields:
-    - schema_version: 1
-    - device_id: string
-    - seq: long, scoped per device
-    - ts
-    - measurement: long
+A summary file of all the messages that have been published in that session, along with their expected validation outcomes, is written in the directory pointed by the `entropynator.homeDir` system variable. The summary file name follows the pattern `summary_(count of how many messages got published)_(timestamp in milliseconds).json`.
 
-!  schema version 1 - expected fields    
+It includes the fields:
+* device_id
+* ts
+* expected_ts (NULL if it can't be parsed successfully)
+* seq
+* outcome (ACCEPTED/REJECTED)
+* reason (omitted if the message is meant to be ACCEPTED)
 
-### device type - unit of measurement contracts: 
-temperature -> celsius degree
-geiger counter -> µSv/h (micro sieverts per hour)
-emf -> µT (micro tesla)
-sound -> dB
-ion -> ions/cm^3
- 
+Example of a summary file's contents: 
+```json
+[
+  {"device_id":"device-t01a3","seq":"1","ts":"1795625242","expected_ts":"2026-11-25T16:47:22Z","outcome":"ACCEPTED"},
+  {"device_id":"device-t02b7","seq":"1","ts":"2026-11-25T11:47:22-05:00","expected_ts":"2026-11-25T16:47:22Z","outcome":"ACCEPTED"},
+  {"device_id":"device-s01a6","seq":"1","ts":"2026-11-25T16:47:31Z","expected_ts":"2026-11-25T16:47:31Z","outcome":"REJECTED","reason":"NOT_SET_SCHEMA_VERSION"}
+]
+```
+### Known limitations
+
+The sequence number for each device starts from 1 every time Entropynator is started, so the databases should be purged before starting a new session to avoid conflicts with previously ingested messages.
+
+## See it run
+
+The whole system must be set up first, by following the instructions from [the root README's "See it run" section](../README.md#see-it-run).
+Then run `docker compose up entropynator`.
+
+Remember to update `entropynator.chaos.percentage` in `docker-compose.yml` beforehand, to suit your needs (the default value is 13).

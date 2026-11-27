@@ -119,7 +119,7 @@ object Ingest extends LazyLogging:
           if insertResult.wasAcknowledged() then
             state.counterInserted.incrementAndGet()
             state.latestActivityMarker.set(System.nanoTime())
-            logger.debug(s"Insert OK, id = ${insertResult.getInsertedId}") // TODO: switch to trace
+            logger.trace(s"Insert OK, id = ${insertResult.getInsertedId}")
           else
             state.terminatedByMongo(IllegalStateException("Mongo insert not ack"))
             throw IllegalStateException("Mongo insert not ack")
@@ -159,7 +159,6 @@ object Ingest extends LazyLogging:
       System.nanoTime() - state.firstActivityMarker.get() > config.ingestion.maxTotalDuration.seconds.toNanos
     def spin(): Unit =
       while !state.isTerminated && !hasExceededMaxIdle && !hasExceededMaxTotal do
-        logger.debug("ZzZ") // TODO: remove this after troubleshooting
         Thread.sleep(100)
 
       if hasExceededMaxIdle then state.terminatedByDuration(IdleExceeded)
