@@ -8,9 +8,6 @@ import dev.eldritchstalker.pipeline.silver.Transform
 object EldritchStalker extends LazyLogging:
 
   def main(args: Array[String]): Unit =
-    println("HELLO")
-    logger.info("Hello")
-
     if args.length != 2 then
       logger.error(s"Expected two arguments: step and batch ID, instead got ${args.mkString(", ")}.")
       sys.exit(2)

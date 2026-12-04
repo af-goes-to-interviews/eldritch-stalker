@@ -7,14 +7,15 @@ Micro-batch IoT data pipeline orchestrated with Apache Airflow, built with Scala
 [![Maintenance](https://img.shields.io/badge/Maintained-Yes-green.svg)](https://github.com/af-goes-to-interviews/eldritch-stalker)
 
 ![Scala](https://img.shields.io/badge/Scala-3-DC322F?style=flat&logo=scala&logoColor=white)
+![Spark](https://img.shields.io/badge/Spark-E25A1C?style=flat&logo=apachespark&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white)
 ![Airflow](https://img.shields.io/badge/Airflow-017CEE?style=flat&logo=apacheairflow&logoColor=white)
-![Spark](https://img.shields.io/badge/Spark-E25A1C?style=flat&logo=apachespark&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat&logo=linux&logoColor=black)
 
 ![GitHub last commit](https://img.shields.io/github/last-commit/af-goes-to-interviews/eldritch-stalker?style=flat)
-TODO: build + % coverage badges
+
 
 ## What's this?
 
@@ -286,13 +287,13 @@ Known limitations:
 * the `bronze.raw_messages` collection can grow indefinitely, as there's no retention policy
 * MongoDB and PostgreSQL run as single instances, without replication or clustering
 * Mosquitto is configured with `max_queued_messages = 1000`, which is sufficient for the current simulated fleet and ingestion frequency, but may need adjustment if the number of devices increases or the ingestion frequency decreases
-* Spark runs in local mode with `--driver-memory 2g`, which is more than enough for the current workload,  but larger batches or a growing device fleet may require more memory and CPU
+* Spark runs in local mode with `--driver-memory 2g`, which is more than enough for the current workload, but larger batches or a growing device fleet may require more memory and CPU
 * Airflow DAG is configured with `max_active_runs=1`, preventing concurrent DAG runs; current deployment has no support for horizontal scaling
 
 #### Security
 Passwords for all services are generated during setup using `openssl rand -hex 32`. They are stored in .env, which is excluded from version control via `.gitignore`.
 
-Mosquitto uses TLS, and then necessary certificates are also generated during setup (and need to be renewed every 365 days).
+Mosquitto uses TLS, and the necessary certificates are also generated during setup (and need to be renewed every 365 days). It also uses ACL, already set up for the two users `setup.sh` creates.
  
 Airflow DAG tasks use `private_environment` to pass secrets to their containers, preventing those environment variables from being displayed in the Airflow UI.
 
@@ -302,6 +303,7 @@ Airflow DAG tasks use `private_environment` to pass secrets to their containers,
 * messaging: Eclipse Mosquitto, Eclipse Paho
 * processing: Apache Spark, Scala 3
 * storage: PostgreSQL (with PostGIS), MongoDB
+* infrastructure: Docker
 * scripting: Bash
 * testing: MUnit, Testcontainers
 
@@ -472,7 +474,7 @@ db.summary.aggregate({$match: {outcome: "REJECTED"}},{$group: {_id: "$reason", c
 ```
 
 ### Testing
-Unit and integration tests can be executed using:
+Unit and integration tests can be executed from the `pipeline` directory using:
 ```bash
 sbt clean test
 ```
@@ -486,6 +488,6 @@ sbt clean coverage test coverageReport
 
 This is the second project in a series of 3 data engineering portfolio projects.
 
-#1 is [Gringotts Clearinghouse](https://github.com/af-goes-to-interviews/gringotts-clearinghouse), a schedule-driven file-based batch data pipeline triggered by cron, implemented in Scala 3 with Cats Effect
-
-#3 is TBD
+1) [Gringotts Clearinghouse](https://github.com/af-goes-to-interviews/gringotts-clearinghouse), a schedule-driven file-based batch data pipeline triggered by cron, implemented in Scala 3 with Cats Effect
+2) this one
+3) [Prime Time Travelers](https://github.com/af-goes-to-interviews/prime-time-travelers), a continuous file-streaming data pipeline with a BigQuery sink, built with Scala 3 and Apache Spark
